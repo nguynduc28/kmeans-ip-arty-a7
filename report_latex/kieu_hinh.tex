@@ -1,45 +1,9 @@
-% Kiểu vẽ và môi trường dùng chung cho báo cáo kmeans_ip
-\newcommand{\coSD}{\sffamily\linespread{1.05}\fontsize{9}{11}\selectfont}
-\newcommand{\coNhan}{\sffamily\linespread{1.02}\fontsize{8}{10}\selectfont}
-\tikzset{
-  sodo/.style={line width=.75pt, font=\coSD, >={Triangle[length=5pt,width=4pt]}},
-  khoi/.style={draw=black, fill=white, align=center, minimum height=.82cm, inner sep=4pt, rounded corners=0pt, font=\coSD},
-  chinh/.style={khoi, line width=1.1pt, fill=white},
-  vung/.style={draw=black, dashed, inner sep=7pt, rounded corners=0pt},
-  dl/.style={-{Triangle[length=5pt,width=4pt]}, line width=.8pt},
-  dk/.style={-{Triangle[length=5pt,width=4pt]}, densely dashed, line width=.75pt},
-  nhan/.style={font=\coNhan, inner sep=2pt, align=center},
-  ths/.style={font=\coNhan, inner sep=0pt, anchor=east},
-  tdv/.style={font=\sffamily\bfseries\fontsize{9}{11}\selectfont, inner sep=2pt},
-  o/.style={draw=black, line width=.5pt, minimum size=#1, inner sep=0pt, font=\coSD},
-  o/.default=.6cm,
-  xam/.style={fill=black!10},
-  phep/.style={circle, draw=black, fill=white, inner sep=0pt, minimum size=.58cm, font=\coSD},
-  % Phong cách sơ đồ khối chuẩn (Ảnh 1)
-  blkbox/.style={draw=black, line width=.8pt, fill=white, rectangle, rounded corners=0pt, align=center, font=\sffamily\fontsize{8.5}{10.5}\selectfont, inner sep=5pt, minimum height=1.05cm},
-  blkframe/.style={draw=black, line width=.9pt, fill=none, rectangle, rounded corners=0pt, inner sep=10pt},
-  blkarr/.style={-{Triangle[length=5.5pt,width=4.2pt]}, line width=.75pt, draw=black},
-  blkbi/.style={{Triangle[length=5pt,width=4pt]}-{Triangle[length=5pt,width=4pt]}, line width=.75pt, draw=black},
-  blkdash/.style={-{Triangle[length=5pt,width=4pt]}, line width=.75pt, densely dotted, draw=black},
-  blkdashbi/.style={{Triangle[length=5pt,width=4pt]}-{Triangle[length=5pt,width=4pt]}, line width=.75pt, densely dotted, draw=black},
-  % Phong cách lưu đồ nét đậm đen trắng chữ không chân đậm (Ảnh 2)
-  fcstart/.style={draw=black, rectangle, rounded corners=12pt, fill=white, line width=1.1pt, align=center, minimum height=.72cm, minimum width=2.8cm, inner sep=5pt, font=\sffamily\bfseries\fontsize{9}{11}\selectfont},
-  fcproc/.style={draw=black, rectangle, rounded corners=0pt, fill=white, line width=1.1pt, align=center, minimum height=.72cm, inner sep=5pt, font=\sffamily\bfseries\fontsize{8.5}{10.5}\selectfont},
-  fcdec/.style={draw=black, diamond, aspect=2.45, fill=white, line width=1.1pt, align=center, inner sep=2pt, font=\sffamily\bfseries\fontsize{8.2}{10}\selectfont},
-  fcarr/.style={-{Triangle[length=6pt,width=4.8pt]}, line width=1.1pt, draw=black},
-  fclbl/.style={font=\sffamily\bfseries\fontsize{8.5}{10}\selectfont, inner sep=2pt, align=center},
-}
-\newcommand{\thanhghi}[5]{%
-  \node[draw=black, line width=.75pt, fill=white, minimum width=#3, minimum height=#4, inner sep=1.5pt, align=center, font=\coNhan] (#1) at (#2) {#5};
-  \draw[line width=.6pt] ([xshift=-3pt]#1.south) -- ([yshift=4.6pt]#1.south) -- ([xshift=3pt]#1.south);}
-\newcommand{\mh}[1]{#1}
-
-% Định nghĩa cột bảng và căn lề
+% Kiểu bảng và chèn hình dùng chung cho báo cáo kmeans_ip
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \newcolumntype{M}[1]{>{\raggedright\arraybackslash}m{#1}}
 \newcolumntype{N}[1]{>{\centering\arraybackslash}m{#1}}
 \newcolumntype{Z}{>{\raggedright\arraybackslash}X}
 \newcommand{\dau}[1]{\textbf{#1}}
 \newcommand{\daut}[1]{\textbf{#1}}
-\newcommand{\hinhve}[3]{\begin{figure}[H]\centering\input{sodo/#1}\caption{#2}\label{#3}\end{figure}}
 \newcommand{\hinhanh}[4]{\begin{figure}[htbp]\centering\includegraphics[width=#4]{hinh/#1}\caption{#2}\label{#3}\end{figure}}
+\newcommand{\hinhanhH}[4]{\begin{figure}[H]\centering\includegraphics[width=#4]{hinh/#1}\caption{#2}\label{#3}\end{figure}}

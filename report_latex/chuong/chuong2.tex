@@ -102,6 +102,6 @@ Trong ngôn ngữ C, phép chia nguyên cắt phần thập phân về phía 0 n
 
 Giao tiếp giữa bộ xử lý và ngoại vi \code{kmeans\_ip\_0} dùng bus AXI4-Lite 32 bit chuẩn AMBA~\cite{axi} với năm kênh độc lập AW, W, B, AR và R như Hình~\ref{fig:axikenh}. Dữ liệu trên mỗi kênh chỉ chốt chuyển ở cạnh lên xung nhịp \code{ACLK} khi hai tín hiệu \code{VALID} và \code{READY} cùng lên mức 1.
 
-\hinhve{axikenh}{Năm kênh giao tiếp và quy tắc bắt tay của chuẩn AXI4-Lite}{fig:axikenh}
+\hinhanhH{sodo_axi4lite.pdf}{Năm kênh giao tiếp và quy tắc bắt tay của chuẩn AXI4-Lite}{fig:axikenh}{0.82\textwidth}
 
 Khi kênh phản hồi ghi B phát \code{BVALID = 1} (\code{BRESP = OKAY}), điều đó chỉ xác nhận tọa độ điểm vừa ghi vào thanh ghi giao diện AXI và phát xung kích hoạt \code{point\_valid\_pulse} đúng 1 chu kỳ. Lõi \code{kmeans\_core} cần thêm 3 chu kỳ đường ống để tính xong khoảng cách, chọn cụm và cộng vào bộ tích lũy. Trong thời gian lõi đang tính (\code{point\_valid} hoặc cờ hợp lệ các tầng đang bằng 1), bit 3 (\code{busy}) của thanh ghi \code{RESULT} giữ mức 1; vì vậy phần mềm luôn thăm dò chờ \code{busy = 0} trước khi đọc \code{RESULT}, \code{MIN\_DIST2} và các bộ tích lũy.

@@ -90,7 +90,7 @@ kmeans-ip-arty-a7/
 ├── ip_repo/kmeans_ip_1_0/                   # IP đóng gói Vivado (VHDL core, AXI4-Lite wrapper, driver C)
 ├── prebuilt/                                # Tệp dựng sẵn: .bit, .xsa, kmeans_app.elf (chạy ngay không cần build lại)
 ├── python/                                  # Sinh dữ liệu tham chiếu (train_kmeans.py) và demo UART (pc_uart_demo.py)
-├── report_latex/                            # Mã nguồn XeLaTeX báo cáo, sơ đồ TikZ và hình ảnh thực nghiệm
+├── report_latex/                            # Mã nguồn XeLaTeX báo cáo, sơ đồ Draw.io và hình ảnh thực nghiệm
 ├── reports/                                 # Báo cáo utilization, timing, power, DRC và methodology từ Vivado 2022.2
 ├── scripts/                                 # Bộ script Tcl tự động tái tạo mô phỏng, đóng gói IP, tổng hợp và build ELF
 ├── sw/                                      # Mã nguồn phần mềm MicroBlaze (main.c, kmeans_dataset.h)

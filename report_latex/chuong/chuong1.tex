@@ -14,7 +14,7 @@ Việc đưa phần tính khoảng cách bình phương, tìm giá trị nhỏ n
 
 Hệ thống thử nghiệm triển khai trên FPGA Artix-7 \code{XC7A35TICSG324-1L} gồm hai phần rõ rệt: các IP chuẩn có sẵn của Xilinx để dựng hạ tầng vi xử lý và khối \code{kmeans\_ip\_0} tự thiết kế bằng VHDL, kết nối với máy tính qua cầu USB-UART như minh họa ở Hình~\ref{fig:sodo_hethong}. Phần giao tiếp nối tiếp trên máy tính dùng để hiển thị nhật ký kiểm thử và chạy kịch bản đối chiếu tự động ở cổng \code{COM15} (tốc độ 115.200 bps).
 
-\hinhve{sodo_khoi_hethong}{Sơ đồ khối tổng quan hệ thống phân cụm K-Means trên Arty A7-35T}{fig:sodo_hethong}
+\hinhanhH{sodo_hethong.pdf}{Sơ đồ khối tổng quan hệ thống phân cụm K-Means trên Arty A7-35T}{fig:sodo_hethong}{0.88\textwidth}
 
 Bảng~\ref{tab:phanchia} trình bày rõ vai trò giữa khối phần cứng tự thiết kế, các IP có sẵn của Xilinx và phần mềm chạy trên bộ xử lý lẫn máy tính.
 

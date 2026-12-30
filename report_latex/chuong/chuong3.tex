@@ -48,7 +48,7 @@ Khối giao tiếp \code{kmeans\_ip\_v1\_0\_S00\_AXI} thiết kế với \code{C
 \end{tabularx}}
 \end{table}
 
-\hinhve{thanhghi_bit}{Cấu trúc phân bổ bit các thanh ghi điều khiển và kết quả chính của IP}{fig:regbits}
+\hinhanhH{sodo_thanhghi.pdf}{Cấu trúc phân bổ bit các thanh ghi điều khiển và kết quả chính của IP}{fig:regbits}{0.84\textwidth}
 
 Khi phần mềm ghi vào \code{POINT\_IN} (\code{0x14}), logic kiểm tra riêng hai tín hiệu \code{WSTRB(0)} và \code{WSTRB(1)} để giữ nguyên byte còn lại trong trường hợp ghi từng byte, đồng thời phát xung \code{point\_valid\_pulse} đúng 1 chu kỳ xung nhịp tại thời điểm bắt tay kênh AW và W nhằm tránh đếm lặp khi bộ xử lý chậm hơn xung nhịp 100 MHz. Tương tự, ghi bit 1 vào \code{CTRL[1]} phát xung \code{clear\_acc\_pulse} 1 chu kỳ và tự về 0 khi đọc lại, còn \code{acc\_en\_r} khởi tạo bằng 1 lúc reset.
 
@@ -56,9 +56,9 @@ Khi phần mềm ghi vào \code{POINT\_IN} (\code{0x14}), logic kiểm tra riên
 
 Lớp đỉnh \code{kmeans\_ip\_v1\_0} đóng gói theo chuẩn Vivado IP Packager~\cite{ug1118} gồm mô-đun giao diện AXI nối với lõi tính toán \code{kmeans\_core} như Hình~\ref{fig:hier}. Kiến trúc bên trong lõi được tổ chức thành đường ống 3 tầng đồng bộ (Hình~\ref{fig:pipe3}) để đáp ứng chu kỳ xung nhịp $10{,}000\text{ ns}$ ở tần số 100 MHz sau khi phiên bản 2 tầng ban đầu gặp lỗi âm độ dư thiết lập.
 
-\hinhve{phancap_ip}{Cấu trúc phân cấp bên trong khối đóng gói kmeans\_ip\_v1\_0}{fig:hier}
+\hinhanhH{sodo_phancap_ip.pdf}{Cấu trúc phân cấp bên trong khối đóng gói kmeans\_ip\_v1\_0}{fig:hier}{0.78\textwidth}
 
-\hinhve{pipeline_3tang}{Kiến trúc đường ống 3 tầng xử lý trong lõi kmeans\_core}{fig:pipe3}
+\hinhanhH{sodo_pipeline_3tang.pdf}{Kiến trúc đường ống 3 tầng xử lý trong lõi kmeans\_core}{fig:pipe3}{0.88\textwidth}
 
 Trong chu kỳ thứ nhất (Tầng S1), bốn kênh song song tính hiệu 9 bit có dấu $\Delta x_k, \Delta y_k$, bình phương và cộng ra bốn khoảng cách 18 bit \code{dist2\_s1} qua 13 mức logic rồi chốt vào 90 Flip-Flop (\code{FDRE}). Ở chu kỳ thứ hai (Tầng S2), cây so sánh hai mức dùng phép \code{<=} tìm ra chỉ số nhỏ hơn khi hòa ($\text{C0} < \text{C1} < \text{C2} < \text{C3}$) và lưu vào 110 Flip-Flop (\code{FDRE}) gồm \code{win\_id\_s2}, \code{win\_d\_s2} cùng bốn khoảng cách \code{dist2\_s2}. Ở chu kỳ thứ ba (Tầng S3), lõi chốt đầu ra vào 97 Flip-Flop kết quả, giải mã one-hot ra \code{cluster\_led[3:0]} và cộng dồn \code{sum\_x/y}, \code{cnt}, \code{total\_pts} vào 13 thanh ghi tích lũy và bộ đếm có độ rộng 32 bit, tương ứng với 416 Flip-Flop khi \code{acc\_en\_s2 = '1'}, tổng cộng 713 \code{FDRE} trong lõi. Khi \code{clear\_acc = '1'}, các tầng đặt lại ngay toàn bộ cờ hợp lệ đang được truyền qua các tầng cùng bộ tích lũy để tránh dữ liệu cũ ghi đè lên phiên mới.
 
@@ -68,7 +68,7 @@ Trong chu kỳ thứ nhất (Tầng S1), bốn kênh song song tính hiệu 9 bi
 
 Hình~\ref{fig:flow_core} mô tả chính xác hoạt động của khối \code{process(clk)} trong \code{kmeans\_core.vhd} tại mỗi cạnh lên xung clock. Mạch xét \code{rst\_n = '0'} trước tiên, tiếp theo là kiểm tra \code{clear\_acc = '1'}. Khi xóa, lõi xóa toàn bộ các thanh ghi bộ tích lũy cùng các cờ \code{valid\_s1}, \code{valid\_s2}, \code{result\_valid} rồi chờ cạnh lên tiếp theo mà không chuyển xuống xử lý \code{point\_valid} trong cùng chu kỳ.
 
-\hinhve{luudo_kmeans}{Lưu đồ hoạt động đồng bộ theo cạnh lên clock của lõi kmeans\_core}{fig:flow_core}
+\hinhanhH{luudo_kmeans_core.pdf}{Lưu đồ hoạt động đồng bộ theo cạnh lên clock của lõi kmeans\_core}{fig:flow_core}{0.80\textwidth}
 
 Ở chế độ chạy bình thường, cả ba tầng pipeline thực hiện đồng thời trên ba dữ liệu ở các chu kỳ nối tiếp nhau: Tầng S1 nhận điểm mới khi \code{point\_valid = '1'} để tính bốn khoảng cách bình phương; Tầng S2 đọc \code{valid\_s1} và dữ liệu S1 từ chu kỳ trước để chọn cụm theo cây \code{<=}; Tầng S3 đọc \code{valid\_s2} và dữ liệu S2 từ chu kỳ trước để chốt kết quả, xuất LED cho cụm được chọn và cộng dồn khi \code{acc\_en\_s2 = '1'}. Kể cả khi \code{point\_valid = '0'}, các tầng S2 và S3 vẫn tiếp tục đẩy nốt dữ liệu cũ ra đầu ra trước khi rảnh.
 
@@ -76,7 +76,7 @@ Hình~\ref{fig:flow_core} mô tả chính xác hoạt động của khối \code
 
 Chương trình điều khiển trong \code{main.c} (Hình~\ref{fig:flow_sw}) khởi tạo khối GPIO cho bốn nút nhấn, in banner ra cổng UART 115.200 bps và tự động chạy tuần tự \code{Test 1}, \code{Test 2} cùng \code{Test 3}. Sau \code{Test 3}, chương trình nạp lại \code{TRAINED\_CENTROIDS} và xóa bộ tích lũy để bước vào vòng lặp quét liên tục \code{while (1)}: ưu tiên đọc bộ đệm nhận UART theo từng dòng lệnh hoặc tọa độ, tiếp theo kiểm tra sườn lên \code{BTN0} (chạy lại 3 bài kiểm thử) và \code{BTN1} (chuyển lần lượt 5 điểm mẫu lên \code{LD4..LD7}), kèm trễ 10 ms bằng \code{usleep(10000)}.
 
-\hinhve{luudo_phanmem}{Lưu đồ chương trình điều khiển và kiểm thử trên MicroBlaze}{fig:flow_sw}
+\hinhanhH{luudo_phanmem.pdf}{Lưu đồ chương trình điều khiển và kiểm thử trên MicroBlaze}{fig:flow_sw}{0.78\textwidth}
 
 \subsection{Tổ chức mã nguồn phần mềm và kịch bản Python}
 
