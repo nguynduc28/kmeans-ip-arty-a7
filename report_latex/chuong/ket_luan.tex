@@ -1,46 +1,16 @@
 \section*{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
 \addcontentsline{toc}{section}{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
-{\setstretch{1.02}
-\subsection*{1. Kết luận}
 
-Qua quá trình thiết kế và thử nghiệm trên kit Digilent Arty A7-35T, em đã hoàn thành đề tài \code{kmeans\_ip} phân cụm K-Means 2D bốn cụm định dạng \code{int8} với các kết quả chính sau:
+\subsection*{Kết quả đạt được}
+\addcontentsline{toc}{subsection}{Kết quả đạt được}
 
-\begin{itemize}[itemsep=1pt,topsep=1.5pt]
-\item Dùng hiệu 9 bit có dấu và bình phương khoảng cách 18 bit không dấu không bị tràn ở cực trị $d_{\max}^2 = 130\,050$; trên 120 điểm \code{seed = 42}, nhãn \code{int8} khớp 120/120 (100,00\%) so với \code{float64} và phá hòa đồng nhất theo $C_0 < C_1 < C_2 < C_3$.
-\item Chia lõi \code{kmeans\_core.vhd} thành pipeline 3 tầng giảm đường găng từ 16 xuống 13 mức logic, khắc phục lỗi $\text{WNS} = -0{,}580$\,ns để đóng timing ở 100\,MHz ($\text{WNS} = +0{,}010$\,ns, $\text{WHS} = +0{,}022$\,ns, 0/8.025 điểm lỗi).
-\item Gói IP \code{kmeans\_ip\_v1\_0} gồm 25 thanh ghi AXI4-Lite và xung W1P vượt qua XSIM lõi (\code{406\,ns}) lẫn AXI VIP (\code{3.445\,ns}, \code{errors = 0}); toàn bộ 942 Flip-Flop (\code{933 FDRE + 9 FDSE}) khớp với RTL VHDL.
-\item Chương trình \code{kmeans\_app.elf} (18.720\,B, 14,3\% BRAM) chạy trên bo mạch qua \code{COM15} đạt 128/128 điểm chuẩn, đúng 13 thanh ghi tích lũy, hội tụ ở vòng 2, khớp 6/6 điểm Python UART và sáng đúng bốn LED \code{LD4..LD7}.
-\end{itemize}
+Đề tài đã hoàn thiện khối ngoại vi kmeans\_ip bằng ngôn ngữ VHDL và tích hợp thành công vào hệ thống MicroBlaze trên bo mạch Digilent Arty A7-35T. Lõi tính toán áp dụng đường ống 3 tầng dùng số học cố định int8, tính song song bình phương khoảng cách Euclid 18 bit và duy trì bốn bộ tích lũy 32 bit. Thiết kế chuyển phần chia làm tròn cập nhật tâm về phần mềm MicroBlaze qua 25 thanh ghi AXI4-Lite tại địa chỉ nền 0x44A0\_0000 nhằm tiết kiệm tài nguyên phần cứng.
 
-\vspace{-3pt}
-\subsection*{2. Hạn chế còn tồn tại}
+Tại mức mô phỏng trên XSim 2022.2, cả bài kiểm thử lõi tb\_kmeans\_core và mô phỏng AXI VIP đều đạt toàn bộ phép thử, giữ thông lượng một điểm mỗi chu kỳ và xử lý đúng điểm hòa (-2, -61) về Cụm 0. Sau triển khai trên chip XC7A35TICSG324-1L, khối kmeans\_ip\_0 dùng 1.465 LUT và 942 Flip-Flop, không tiêu thụ DSP hay BRAM. Toàn hệ thống đạt 100 MHz với độ dư thiết lập WNS bằng +0,010 ns, WHS bằng +0,022 ns và 0 đường vi phạm trong 8.025 điểm đầu cuối.
 
-\begin{itemize}[itemsep=1pt,topsep=1.5pt]
-\item Giao tiếp AXI4-Lite polling từ MicroBlaze không cache làm tốc độ nạp từng điểm thấp hơn nhiều so với thông lượng 1 điểm/chu kỳ của lõi phần cứng.
-\item Số chiều ($D=2$) và số cụm ($K=4$) hiện cố định theo thanh ghi và bốn LED; khi mở rộng cần chỉnh RTL và tổng hợp lại.
-\item Biên thiết lập tuy dương ($\text{WNS} = +0{,}010$\,ns) nhưng còn sát $10{,}000$\,ns do tầng 1 bình phương và cộng trên LUT/CARRY4 trong một chu kỳ.
-\item Công suất \code{0,197\,W} toàn chip (riêng IP \code{0,007\,W}) mới là ước tính Vivado mức tin cậy \textit{Low} (chưa có SAIF/VCD) và chưa đo dòng thực tế.
-\end{itemize}
+Trên phần cứng thật, ba bài kiểm thử khởi động lần lượt vượt qua bài tự kiểm tra thanh ghi, khớp 128/128 điểm dữ liệu vàng và hội tụ sạch sau 2 vòng lặp cập nhật tâm trên chip. Tương tác qua cổng COM15 ở 115.200 bps cùng hai nút BTN0, BTN1 hiển thị đúng cụm lên LED LD4..LD7 và khớp 6/6 điểm với kịch bản Python. Một hạn chế hiện có là báo cáo công suất 0,197 W của Vivado giữ mức tin cậy Low do chưa nạp tệp chuyển mạch thực SAIF.
 
-\vspace{-3pt}
-\subsection*{3. Hướng phát triển}
+\subsection*{Hướng phát triển}
+\addcontentsline{toc}{subsection}{Hướng phát triển}
 
-\begin{itemize}[itemsep=1pt,topsep=1.5pt]
-\item Thay giao tiếp truyền điểm từ AXI4-Lite sang \textbf{AXI4-Stream + DMA} để nạp liên tục hàng nghìn điểm từ RAM ở nhịp 1 điểm/chu kỳ.
-\item Tách nhỏ tầng 1 hoặc chuyển bốn bộ nhân 9$\times$9 bit sang \code{DSP48E1} (đang trống 90/90) để tăng biên WNS và tần số hoạt động.
-\item Tham số hóa \code{generic} cho số chiều, số cụm và thêm khối chia tuần tự trong IP để cập nhật tâm không cần CPU.
-\end{itemize}
-}
-
-\vspace{0.25cm}
-\begin{center}
-\begin{minipage}[c]{0.18\textwidth}
-    \centering
-    \qrcode[height=1.95cm]{https://github.com/nguynduc28/kmeans-ip-arty-a7}
-\end{minipage}\hspace{0.4cm}%
-\begin{minipage}[c]{0.75\textwidth}
-    {\small\textbf{Mã nguồn và tài liệu trực tuyến (GitHub):}\\[3pt]
-    Bao gồm lõi VHDL, testbench XSIM/AXI VIP, Custom IP UG1118, firmware C, kịch bản Tcl/Python, báo cáo Vivado và mã nguồn LaTeX:\\[2pt]
-    \url{https://github.com/nguynduc28/kmeans-ip-arty-a7}}
-\end{minipage}
-\end{center}
+Hệ thống có thể tiếp tục mở rộng theo ba hướng chính. Trước hết, nên thay thế giao dịch nạp từng điểm đơn qua thanh ghi AXI4-Lite bằng kênh AXI4-Stream kết hợp khối DMA để truyền luồng dữ liệu lớn liên tục không tốn chu kỳ chờ bộ xử lý. Bên cạnh đó, có thể tham số hóa số cụm K và độ rộng tọa độ int16 ngay tại cổng generic VHDL để thích ứng với dữ liệu đa chiều. Cuối cùng, vòng lặp quét nút nhấn có trễ 10 ms trong phần mềm nên nâng cấp sang cơ chế ngắt phần cứng gắn với AXI Interrupt Controller.

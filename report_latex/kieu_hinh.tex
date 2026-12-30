@@ -1,49 +1,45 @@
 % Kiểu vẽ và môi trường dùng chung cho báo cáo kmeans_ip
-\newcommand{\coSD}{\linespread{1}\fontsize{9.5}{11.5}\selectfont}
-\newcommand{\coNhan}{\linespread{1}\fontsize{8.5}{10.5}\selectfont}
+\newcommand{\coSD}{\sffamily\linespread{1.05}\fontsize{9}{11}\selectfont}
+\newcommand{\coNhan}{\sffamily\linespread{1.02}\fontsize{8}{10}\selectfont}
 \tikzset{
-  sodo/.style={line width=.7pt, font=\coSD, >={Stealth[length=5pt,width=4pt]}},
-  khoi/.style={draw, fill=white, align=center, minimum height=.85cm, inner sep=3.5pt, rounded corners=0pt},
-  chinh/.style={khoi, line width=1.4pt, fill=black!4},
-  vung/.style={draw, dashed, inner sep=7pt, rounded corners=0pt},
-  dl/.style={->, line width=.8pt},
-  dk/.style={->, densely dashed, line width=.7pt},
+  sodo/.style={line width=.75pt, font=\coSD, >={Triangle[length=5pt,width=4pt]}},
+  khoi/.style={draw=black, fill=white, align=center, minimum height=.82cm, inner sep=4pt, rounded corners=0pt, font=\coSD},
+  chinh/.style={khoi, line width=1.1pt, fill=white},
+  vung/.style={draw=black, dashed, inner sep=7pt, rounded corners=0pt},
+  dl/.style={-{Triangle[length=5pt,width=4pt]}, line width=.8pt},
+  dk/.style={-{Triangle[length=5pt,width=4pt]}, densely dashed, line width=.75pt},
   nhan/.style={font=\coNhan, inner sep=2pt, align=center},
-  ths/.style={font=\coNhan\ttfamily, inner sep=0pt, anchor=east},
-  tdv/.style={font=\coSD\bfseries, inner sep=2pt},
-  o/.style={draw, line width=.5pt, minimum size=#1, inner sep=0pt, font=\coSD},
+  ths/.style={font=\coNhan, inner sep=0pt, anchor=east},
+  tdv/.style={font=\sffamily\bfseries\fontsize{9}{11}\selectfont, inner sep=2pt},
+  o/.style={draw=black, line width=.5pt, minimum size=#1, inner sep=0pt, font=\coSD},
   o/.default=.6cm,
-  xam/.style={fill=black!12},
-  phep/.style={circle, draw, fill=white, inner sep=0pt, minimum size=.58cm},
-  % Lưu đồ chuẩn ISO 5807 đen trắng
-  fcstart/.style={draw, rectangle, rounded corners=11pt, fill=white, line width=.8pt, align=center, minimum height=.75cm, inner sep=4.5pt, font=\coSD},
-  fcproc/.style={draw, rectangle, rounded corners=0pt, fill=white, line width=.8pt, align=center, minimum height=.75cm, inner sep=4.5pt, font=\coSD},
-  fcio/.style={draw, trapezium, trapezium left angle=72, trapezium right angle=108, trapezium stretches=true, fill=white, line width=.8pt, align=center, minimum height=.75cm, inner sep=4pt, font=\coSD},
-  fcdec/.style={draw, diamond, aspect=2.35, fill=white, line width=.8pt, align=center, inner sep=2pt, font=\coNhan},
+  xam/.style={fill=black!10},
+  phep/.style={circle, draw=black, fill=white, inner sep=0pt, minimum size=.58cm, font=\coSD},
+  % Phong cách sơ đồ khối chuẩn (Ảnh 1)
+  blkbox/.style={draw=black, line width=.8pt, fill=white, rectangle, rounded corners=0pt, align=center, font=\sffamily\fontsize{8.5}{10.5}\selectfont, inner sep=5pt, minimum height=1.05cm},
+  blkframe/.style={draw=black, line width=.9pt, fill=none, rectangle, rounded corners=0pt, inner sep=10pt},
+  blkarr/.style={-{Triangle[length=5.5pt,width=4.2pt]}, line width=.75pt, draw=black},
+  blkbi/.style={{Triangle[length=5pt,width=4pt]}-{Triangle[length=5pt,width=4pt]}, line width=.75pt, draw=black},
+  blkdash/.style={-{Triangle[length=5pt,width=4pt]}, line width=.75pt, densely dotted, draw=black},
+  blkdashbi/.style={{Triangle[length=5pt,width=4pt]}-{Triangle[length=5pt,width=4pt]}, line width=.75pt, densely dotted, draw=black},
+  % Phong cách lưu đồ nét đậm đen trắng chữ không chân đậm (Ảnh 2)
+  fcstart/.style={draw=black, rectangle, rounded corners=12pt, fill=white, line width=1.1pt, align=center, minimum height=.72cm, minimum width=2.8cm, inner sep=5pt, font=\sffamily\bfseries\fontsize{9}{11}\selectfont},
+  fcproc/.style={draw=black, rectangle, rounded corners=0pt, fill=white, line width=1.1pt, align=center, minimum height=.72cm, inner sep=5pt, font=\sffamily\bfseries\fontsize{8.5}{10.5}\selectfont},
+  fcdec/.style={draw=black, diamond, aspect=2.45, fill=white, line width=1.1pt, align=center, inner sep=2pt, font=\sffamily\bfseries\fontsize{8.2}{10}\selectfont},
+  fcarr/.style={-{Triangle[length=6pt,width=4.8pt]}, line width=1.1pt, draw=black},
+  fclbl/.style={font=\sffamily\bfseries\fontsize{8.5}{10}\selectfont, inner sep=2pt, align=center},
 }
 \newcommand{\thanhghi}[5]{%
-  \node[draw, fill=white, minimum width=#3, minimum height=#4, inner sep=1.5pt, align=center, font=\coNhan] (#1) at (#2) {#5};
+  \node[draw=black, line width=.75pt, fill=white, minimum width=#3, minimum height=#4, inner sep=1.5pt, align=center, font=\coNhan] (#1) at (#2) {#5};
   \draw[line width=.6pt] ([xshift=-3pt]#1.south) -- ([yshift=4.6pt]#1.south) -- ([xshift=3pt]#1.south);}
-\newcommand{\mh}[1]{{\ttfamily #1}}
+\newcommand{\mh}[1]{#1}
 
 % Định nghĩa cột bảng và căn lề
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \newcolumntype{M}[1]{>{\raggedright\arraybackslash}m{#1}}
 \newcolumntype{N}[1]{>{\centering\arraybackslash}m{#1}}
 \newcolumntype{Z}{>{\raggedright\arraybackslash}X}
-\newcommand{\dau}[1]{\multicolumn{1}{c|}{\textbf{#1}}}
-\newcommand{\daut}[1]{\multicolumn{1}{|c|}{\textbf{#1}}}
+\newcommand{\dau}[1]{\textbf{#1}}
+\newcommand{\daut}[1]{\textbf{#1}}
 \newcommand{\hinhve}[3]{\begin{figure}[H]\centering\input{sodo/#1}\caption{#2}\label{#3}\end{figure}}
 \newcommand{\hinhanh}[4]{\begin{figure}[htbp]\centering\includegraphics[width=#4]{hinh/#1}\caption{#2}\label{#3}\end{figure}}
-
-% Môi trường mã nguồn đóng khung dùng listings (ổn định trên XeLaTeX MiKTeX 25.12)
-\lstnewenvironment{ma}[1][]{%
-  \lstset{basicstyle=\ttfamily\footnotesize,frame=tb,framerule=.6pt,
-    rulecolor=\color{maVien},backgroundcolor=\color{black!2},
-    breaklines=true,columns=flexible,keepspaces=true,
-    aboveskip=6pt,belowskip=6pt,xleftmargin=3pt,xrightmargin=3pt,#1}}{}
-\lstnewenvironment{maphu}[1][]{%
-  \lstset{basicstyle=\ttfamily\fontsize{7.8}{8.9}\selectfont,frame=tb,framerule=.6pt,
-    rulecolor=\color{maVien},backgroundcolor=\color{black!2},
-    breaklines=true,columns=flexible,keepspaces=true,
-    aboveskip=4pt,belowskip=5pt,xleftmargin=2pt,xrightmargin=2pt,#1}}{}

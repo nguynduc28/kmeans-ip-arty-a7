@@ -1,51 +1,76 @@
-\section{TỔNG QUAN ĐỀ TÀI}\label{ch1}
+\section{TỔNG QUAN VỀ ĐỀ TÀI}
 
 \subsection{Đặt vấn đề}
 
-Thuật toán phân cụm K-Means thường dùng trong xử lý tín hiệu cảm biến hai trục, phân vùng màu đơn giản hoặc nén đặc trưng tại thiết bị đo nhúng. Nếu tính trực tiếp trên bộ xử lý mềm MicroBlaze chạy ở 100\,MHz, với mỗi điểm dữ liệu đến, CPU phải đọc tọa độ, thực hiện bốn phép tính hiệu $\Delta x, \Delta y$, bình phương hai thành phần, cộng dồn khoảng cách, so sánh tìm giá trị nhỏ nhất rồi cộng tổng vào bộ đếm tương ứng nếu đang chạy học lặp. Chuỗi lệnh tuần tự kèm nhiều nhánh rẽ làm giảm tốc độ xử lý khi số lượng điểm tăng lên.
+Thuật toán phân cụm K-Means gồm hai bước lặp nối tiếp: gán từng điểm dữ liệu về tâm gần nhất trong bốn tâm rồi cộng dồn tọa độ để tính tâm mới. Khi triển khai trên các hệ thống nhúng dùng vi điều khiển hoặc bộ xử lý mềm như MicroBlaze chạy ở tần số 100 MHz, vòng lặp tính khoảng cách Euclid qua nhiều tâm thường phải thực hiện tuần tự bằng phần mềm. Nếu bộ xử lý không có phần cứng tính dấu phẩy động hoặc bộ nhân nhanh chuyên dụng, mỗi điểm dữ liệu tiêu tốn hàng chục đến hàng trăm chu kỳ lệnh cho phép trừ, phép nhân bình phương và nhánh rẽ so sánh.
 
-Trên nền tảng FPGA Artix-7, bài toán gán cụm 2D cho bốn tâm cố định phù hợp để chuyển sang cấu trúc phần cứng song song. Bốn bộ tính bình phương khoảng cách chạy đồng thời trong một tầng mạch, nối qua cây so sánh tìm cực tiểu và cụm thanh ghi cộng dồn 32 bit. Do tọa độ được đưa về số nguyên có dấu 8 bit (\code{int8}) và giữ nguyên bình phương khoảng cách thay cho phép khai căn bậc hai, toàn bộ khối tính toán dùng bảng tra LUT và dây nhớ nhanh \code{CARRY4}, để dành toàn bộ 90 khối \code{DSP48E1} trên chip cho các tác vụ khác.
+Việc tách pha tính khoảng cách, tìm cực tiểu và cộng dồn tọa độ sang một khối tăng tốc phần cứng trên FPGA giải quyết trực tiếp nút thắt này. Thay vì phải lặp qua từng tâm trên phần mềm, bốn kênh tính toán song song trong vải logic khả trình hoàn thành phép đo khoảng cách tới cả bốn tâm cùng lúc. Phần xử lý trung tâm chỉ còn gửi tọa độ điểm mới qua bus AXI4-Lite, đọc chỉ số cụm trả về và thực hiện phép chia trung bình khi kết thúc mỗi vòng lặp dữ liệu.
 
-\subsection{Mục tiêu và nhiệm vụ thực hiện}
+\subsection{Mục tiêu của đề tài}
 
-Mục tiêu của đề tài là hoàn thiện khối IP tăng tốc \code{kmeans\_ip} và ghép nối vào hệ thống MicroBlaze chạy thực tế trên bo mạch Digilent Arty A7-35T. Các phần việc chính gồm:
+Đề tài hướng tới việc xây dựng hoàn chỉnh khối ngoại vi phần cứng \code{kmeans\_ip} bằng ngôn ngữ VHDL, đóng gói theo chuẩn AXI4-Lite Slave và tích hợp vào hệ thống SoC dùng MicroBlaze trên bo mạch Digilent Arty A7-35T. Mọi phép tính tọa độ hai chiều dùng biểu diễn số nguyên có dấu 8 bit trong miền từ $-128$ đến $127$, giữ thông lượng nạp điểm liên tục đồng bộ với xung nhịp hệ thống 100 MHz. Các chức năng lõi của IP được tóm tắt trong Bảng~\ref{tab:chucnang}.
 
-\begin{enumerate}
-\item Viết kịch bản Python (\code{train\_kmeans.py}) tạo tập mẫu 2D, huấn luyện bộ tâm cụm, lượng tử hóa sang \code{int8}, đo tỷ lệ khớp nhãn so với số thực \code{float64} và xuất tệp tiêu đề C (\code{kmeans\_dataset.h}) dùng làm dữ liệu chuẩn cho các bước kiểm tra sau.
-\item Thiết kế lõi VHDL (\code{kmeans\_core.vhd}) theo kiến trúc pipeline 3 tầng, cho phép vừa gán cụm từng điểm vừa cộng dồn tổng tọa độ theo từng cụm và điều khiển trực tiếp bốn LED \code{cluster\_led[3:0]}.
-\item Bọc lõi bằng giao diện Slave AMBA AXI4-Lite gồm 25 thanh ghi, đóng gói thành Custom IP theo tài liệu UG1118 kèm driver C cho Vitis.
-\item Chạy mô phỏng chức năng trên Vivado XSIM ở hai mức (mô phỏng riêng lõi RTL và mô phỏng bus bằng AXI Verification IP), sau đó tổng hợp hệ thống SoC và thử nghiệm trên kit Arty A7-35T qua UART 115200\,baud.
-\end{enumerate}
-
-\subsection{Phạm vi và giới hạn bài toán}
-
-Trong phạm vi đồ án môn học, thiết kế giới hạn các thông số sau:
-
-\begin{itemize}
-\item Dữ liệu vào gồm 2 chiều $(p_x, p_y)$ kiểu số nguyên có dấu 8 bit (\code{int8}, từ $-128$ đến $127$), số tâm cụm cố định $K = 4$ ($C_0..C_3$).
-\item IP kết nối với MicroBlaze qua bus AXI4-Lite 32 bit ở chế độ thăm dò (polling) bit \code{busy} trong thanh ghi trạng thái, không dùng DMA hay AXI4-Stream và không dùng ngắt ngoài.
-\item Phần cứng tích lũy tổng $\sum p_x, \sum p_y$ và số lượng điểm trên chip bằng các thanh ghi 32 bit; bước chia làm tròn lấy trung bình $\text{sum}/\text{cnt}$ để cập nhật tâm ở cuối mỗi vòng lặp do MicroBlaze tính qua hàm \code{c\_round\_div()} một lần cho mỗi lô điểm.
-\end{itemize}
-
-\subsection{Yêu cầu kỹ thuật và chỉ tiêu đánh giá}
-
-Các thông số kỹ thuật cần đạt của khối \code{kmeans\_ip} được tóm tắt trong Bảng~\ref{b_yeucau}.
-
-\begin{table}[H]\centering\tablefont
-\caption{Yêu cầu kỹ thuật và tiêu chí đánh giá của đề tài \code{kmeans\_ip}}\label{b_yeucau}
-\begin{tabular}{|M{4.3cm}|M{5.4cm}|M{5.1cm}|}
+\begin{table}[H]
+\centering
+\caption{Chức năng chính của khối phần cứng kmeans\_ip}
+\label{tab:chucnang}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{3.2cm}|M{5.8cm}|Z|}
 \hline
-\daut{Hạng mục} & \dau{Thông số yêu cầu} & \dau{Tiêu chí đánh giá} \\ \hline
-Biểu diễn số học & Tọa độ \code{int8}, bình phương khoảng cách 18 bit không dấu & Không tràn tại biên cực trị $d_{\max}^2 = 130\,050$; điểm hòa dùng \code{<=} ưu tiên ID nhỏ \\ \hline
-Độ chính xác lượng tử hóa & So sánh nhãn cụm giữa mô hình \code{float64} và phần cứng \code{int8} & Độ trùng khớp $\ge 99\%$ trên 120 điểm huấn luyện; khớp 128/128 trên bộ điểm chuẩn \\ \hline
-Giao tiếp và thanh ghi & Bus AXI4-Lite 7 bit địa chỉ, 25 thanh ghi (\code{0x00..0x60}) & Đọc/ghi qua AXI VIP đạt 0 lỗi; bit \code{clear\_acc} W1P tự xóa sau 1 chu kỳ \\ \hline
-Tần số và timing (STA) & Xung nhịp hệ thống 100,000\,MHz ($T = 10{,}000$\,ns) trên Artix-7 & $\text{WNS} > 0$\,ns, $\text{WHS} > 0$\,ns, không còn đường vi phạm sau khi đi dây (Route) \\ \hline
-Kiểm thử trên bo mạch & Chạy chương trình \code{kmeans\_app.elf} trên Arty A7-35T + PC UART & SelfTest, 128/128 điểm + bộ cộng đạt, hội tụ vòng 2 và sáng đúng LED \code{LD4..LD7} \\ \hline
-\end{tabular}
+\dau{Chức năng} & \dau{Nhiệm vụ thực hiện trong IP} & \dau{Tín hiệu hoặc thanh ghi quan sát} \\ \hline
+Gán cụm 2D int8 & Tính song song khoảng cách bình phương tới 4 tâm và chọn chỉ số nhỏ nhất. & Trường \code{cluster\_id} trong \code{RESULT} và thanh ghi \code{MIN\_DIST2}. \\ \hline
+Ưu tiên khi hòa & Khi hai tâm cách đều điểm đang xét, chọn tâm có chỉ số nhỏ hơn. & Điểm kiểm tra hòa gán về \code{C0} thay vì \code{C1}. \\ \hline
+Tích lũy theo cụm & Cộng dồn \code{px}, \code{py} và tăng bộ đếm số điểm của cụm trúng tuyển. & Các thanh ghi \code{SUM\_X0..3}, \code{SUM\_Y0..3}, \code{CNT0..3} và \code{TOTAL\_PTS}. \\ \hline
+Chế độ suy luận & Tắt bit \code{acc\_en} để gán cụm điểm mới mà không làm sai lệch tổng đã tích lũy. & \code{CTRL[0] = 0}, các bộ tích lũy giữ nguyên giá trị cũ. \\ \hline
+Xóa bộ tích lũy & Ghi bit 1 vào \code{clear\_acc} để đặt toàn bộ tổng và bộ đếm về 0 trước vòng lặp mới. & Xung 1 chu kỳ từ \code{CTRL[1]}, tổng và bộ đếm trở về 0. \\ \hline
+Hiển thị tại chỗ & Giải mã trực tiếp chỉ số cụm thắng ra 4 đèn LED đơn bằng tín hiệu one-hot. & Chân \code{cluster\_led[3:0]} ra bốn đèn \code{LD4..LD7}. \\ \hline
+\end{tabularx}}
 \end{table}
 
-\subsection{Công cụ thiết kế và phần cứng sử dụng}
+Bên cạnh lõi phần cứng, hệ thống phải chạy được trọn vẹn quy trình kiểm chứng khép kín. Tập dữ liệu kiểm thử gồm 128 điểm vàng sinh sẵn từ Python được nhúng vào phần mềm C để chạy tự kiểm tra khi khởi động, đồng thời cho phép người dùng nhập tọa độ bất kỳ qua cổng nối tiếp và nhấn nút trên bo mạch để chuyển điểm mẫu quan sát trên đèn LED.
 
-Hệ thống phần cứng được tổng hợp và mô phỏng bằng \textbf{Xilinx Vivado 2022.2} trên Windows, phần mềm nhúng biên dịch bằng \textbf{Xilinx Vitis 2022.2} (\code{mb-gcc}), phần tính toán kiểm chứng viết trên \textbf{Python 3} dùng \code{numpy} và \code{pyserial}. Bo mạch thử nghiệm là \textbf{Digilent Arty A7-35T} gắn FPGA Artix-7 \code{xc7a35ticsg324-1L} (20.800 LUT, 41.600 Flip-Flop, 50 khối BRAM36 và 90 khối DSP48E1)~\cite{arty}. Quy trình thực hiện đi theo bốn bước liên tiếp ở Hình~\ref{h_luong_thietke}, trong đó kết quả đầu ra từ bộ dữ liệu Python được dùng xuyên suốt để kiểm tra lại ở bước chạy kit thật.
+\subsection{Cấu hình hệ thống thử nghiệm}
 
-\hinhve{luong_thietke}{Luồng thiết kế bốn bước từ mô hình Python đến hệ thống trên kit Arty A7-35T}{h_luong_thietke}
+Hệ thống nhúng hoàn chỉnh chạy trên FPGA Artix-7 mã \code{XC7A35TICSG324-1L} của bo mạch Arty A7-35T~\cite{arty} như trình bày ở Hình~\ref{fig:sodo_hethong}. Bên trong FPGA, khối xử lý trung tâm MicroBlaze kết nối bộ nhớ chương trình cục bộ BRAM dung lượng 128 KB qua bus LMB để đảm bảo nạp và thực thi mã nhúng không độ trễ. Giao tiếp giữa bộ xử lý và các ngoại vi thực hiện qua cầu nối AXI4-Lite gồm khối \code{kmeans\_ip\_0}, bộ điều khiển UARTLite và bộ đọc nút nhấn GPIO.
+
+\hinhve{sodo_khoi_hethong}{Sơ đồ khối tổng quan hệ thống phân cụm K-Means trên Arty A7-35T}{fig:sodo_hethong}
+
+Tín hiệu xung nhịp gốc 100 MHz từ bộ dao động trên bo mạch tại chân E3 đi qua khối MMCM tạo xung nhịp đồng bộ chung cho toàn hệ thống. Kết quả gán cụm từ \code{kmeans\_ip\_0} xuất song song ra bốn đèn \code{LD4..LD7}, đồng thời phần mềm gửi nhật ký đo kiểm ra máy tính chủ qua cổng nối tiếp USB-UART ở tốc độ 115.200 bps để theo dõi trên Vitis Serial Terminal hoặc đối chiếu tự động bằng kịch bản Python.
+
+\subsection{Phân chia chức năng}
+
+Thiết kế phân tách rõ phần việc tính toán lặp tần suất cao cho phần cứng và phần việc điều phối vòng lặp cho phần mềm, thể hiện cụ thể qua Bảng~\ref{tab:phanchia}. Lựa chọn quan trọng của đồ án là đặt phép chia nguyên làm tròn \code{c\_round\_div(sum, cnt)} ở bộ xử lý MicroBlaze thay vì xây dựng bốn bộ chia 32 bit song song ngay trong IP. Vì cập nhật tâm chỉ thực hiện đúng một lần sau mỗi lô hàng trăm điểm nên bốn phép chia trên phần mềm tiêu tốn lượng thời gian rất nhỏ, đổi lại khối \code{kmeans\_ip\_0} không tốn thêm hàng trăm LUT hay khối DSP cho bộ chia phần cứng.
+
+\begin{table}[H]
+\centering
+\caption{Phân công trách nhiệm giữa các thành phần trong hệ thống}
+\label{tab:phanchia}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{3.4cm}|M{6.6cm}|Z|}
+\hline
+\dau{Thành phần} & \dau{Trách nhiệm chính} & \dau{Giao diện và dữ liệu} \\ \hline
+Kịch bản Python trên PC & Sinh 128 điểm vàng, xuất tệp \code{kmeans\_dataset.h}, gửi điểm mẫu và đối chiếu đầu ra FPGA. & Chuỗi UART trên cổng COM15 và tệp tiêu đề C. \\ \hline
+Phần mềm MicroBlaze & Điều phối Test 1..3, đọc tổng tích lũy, thực hiện chia làm tròn cập nhật tâm, quét nút \code{BTN0..BTN1}. & Địa chỉ thanh ghi \code{0x44A0\_0000} và cổng nối tiếp UART. \\ \hline
+Khối \code{kmeans\_ip\_0} & Chuyển xung ghi \code{POINT\_IN} thành tính toán pipeline 3 tầng, chọn cụm gần nhất và tích lũy 32 bit. & Bus AXI4-Lite 32 bit và 4 đường \code{cluster\_led[3:0]}. \\ \hline
+Bo mạch Arty A7-35T & Cấp nguồn, dao động E3 100 MHz, tín hiệu nút nhấn, hiển thị bốn đèn LED và cầu USB-UART. & Bốn đèn \code{LD4..LD7}, nút nhấn \code{BTN0..BTN1} và cáp USB. \\ \hline
+\end{tabularx}}
+\end{table}
+
+\subsection{Tiêu chí kiểm chứng và công cụ thực hiện}
+
+Quá trình xây dựng và đánh giá IP trải qua bốn mức kiểm chứng liên tiếp trước khi kết luận hoàn thành. Các công cụ chính được dùng gồm phần mềm thiết kế phần cứng Vivado 2022.2, trình biên dịch nhúng Vitis 2022.2 và môi trường Python 3 cho mô hình toán đối chiếu. Bảng~\ref{tab:tieuchi} tổng hợp bốn mức đánh giá cùng bằng chứng xác nhận dùng trong Chương 4.
+
+\begin{table}[H]
+\centering
+\caption{Tiêu chí kiểm chứng và công cụ thực hiện}
+\label{tab:tieuchi}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{2.9cm}|M{5.3cm}|Z|}
+\hline
+\dau{Mức kiểm chứng} & \dau{Nội dung kiểm tra} & \dau{Điều kiện đạt và bằng chứng} \\ \hline
+Mô hình Python & Tính hội tụ K-Means gốc, lượng tử hóa tâm sang \code{int8} và tạo nhãn chuẩn cho 128 điểm. & Khớp 120/120 nhãn gốc và sinh cố định tệp \code{kmeans\_dataset.h}. \\ \hline
+Mô phỏng lõi VHDL & Đường ống 3 tầng, quy tắc ưu tiên hòa khoảng cách, nạp 1 điểm/chu kỳ và xóa bộ đếm. & Thông báo \code{KMEANS\_CORE\_TB\_\allowbreak ALL\_PASSED} trên XSim. \\ \hline
+Mô phỏng AXI VIP & Giao thức 5 kênh AXI4-Lite, 25 thanh ghi, bit \code{acc\_en}, xung W1P và khóa bộ tích lũy. & Không lỗi giao thức trên 3.445 ns và in \code{KMEANS\_IP\_AXI\_VIP\_\allowbreak ALL\_PASSED}. \\ \hline
+Triển khai và bo mạch & Đóng định thời 100 MHz, chạy 3 bài tự kiểm tra và đối chiếu trực tiếp qua cổng COM15. & WNS và WHS đều dương; khớp 128/128 điểm và 6/6 điểm PC. \\ \hline
+\end{tabularx}}
+\end{table}

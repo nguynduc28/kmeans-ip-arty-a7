@@ -1,23 +1,23 @@
 \begin{tikzpicture}[sodo]
-  \node[khoi, minimum width=2.7cm, minimum height=5.8cm] (m) at (0,0)
+  \node[khoi, minimum width=2.6cm, minimum height=5.8cm] (m) at (0,0)
     {\textbf{Master}\\[3pt](MicroBlaze /\\ AXI VIP)};
-  \node[chinh, minimum width=2.7cm, minimum height=5.8cm] (s) at (11.2,0)
-    {\textbf{Slave}\\[3pt](\mh{kmeans\_ip\_0}\\ \mh{0x44A0\_0000})};
+  \node[chinh, minimum width=2.6cm, minimum height=5.8cm] (s) at (10.5,0)
+    {\textbf{Slave}\\[3pt](kmeans\_ip\_0\\ 0x44A0\_0000)};
 
   \foreach \y/\t/\d/\h in {
-    2.25/AW: Địa chỉ ghi/{\mh{AWADDR[6:0], AWPROT, AWVALID/READY}}/1,
-    1.15/W: Dữ liệu ghi/{\mh{WDATA[31:0], WSTRB[3:0], WVALID/READY}}/1,
-    0.05/B: Phản hồi ghi/{\mh{BRESP[1:0], BVALID, BREADY}}/0,
-   -1.15/AR: Địa chỉ đọc/{\mh{ARADDR[6:0], ARPROT, ARVALID/READY}}/1,
-   -2.25/R: Dữ liệu đọc/{\mh{RDATA[31:0], RRESP[1:0], RVALID/READY}}/0}
+    2.25/AW: Địa chỉ ghi/{AWADDR[6:0], AWPROT, AWVALID/READY}/1,
+    1.15/W: Dữ liệu ghi/{WDATA[31:0], WSTRB[3:0], WVALID/READY}/1,
+    0.05/B: Phản hồi ghi/{BRESP[1:0], BVALID, BREADY}/0,
+   -1.15/AR: Địa chỉ đọc/{ARADDR[6:0], ARPROT, ARVALID/READY}/1,
+   -2.25/R: Dữ liệu đọc/{RDATA[31:0], RRESP[1:0], RVALID/READY}/0}
   {
     \ifnum\h=1
-      \draw[dl, line width=1.2pt] (m.east |- 0,\y) -- node[nhan,above]{\textbf{\t}} node[nhan,below]{\d} (s.west |- 0,\y);
+      \draw[dl, line width=1.1pt] (m.east |- 0,\y) -- node[nhan,above]{\textbf{\t}} node[nhan,below]{\d} (s.west |- 0,\y);
     \else
-      \draw[dl, line width=1.2pt] (s.west |- 0,\y) -- node[nhan,above]{\textbf{\t}} node[nhan,below]{\d} (m.east |- 0,\y);
+      \draw[dl, line width=1.1pt] (s.west |- 0,\y) -- node[nhan,above]{\textbf{\t}} node[nhan,below]{\d} (m.east |- 0,\y);
     \fi
   }
-  \draw[dashed, line width=.5pt] (1.6,-0.55) -- (9.6,-0.55);
-  \node[nhan, rotate=90] at (13.0, 1.15) {Giao dịch ghi};
-  \node[nhan, rotate=90] at (13.0,-1.70) {Giao dịch đọc};
+  \draw[dashed, line width=.5pt] (1.5,-0.55) -- (9.0,-0.55);
+  \node[nhan, rotate=90] at (12.2, 1.15) {Giao dịch ghi};
+  \node[nhan, rotate=90] at (12.2,-1.70) {Giao dịch đọc};
 \end{tikzpicture}

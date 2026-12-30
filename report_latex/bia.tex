@@ -1,36 +1,31 @@
 % ===================================================================== Trang bìa
-% Viền và họa tiết chuẩn HVKTMM
+% Phong cách tối giản theo mẫu báo cáo Thực tập / Thiết kế hệ thống nhúng HVKTMM
 \begin{titlepage}
 \thispagestyle{empty}
 \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
-\noindent\begin{tikzpicture}[remember picture,overlay]
-  \node[inner sep=0pt,outer sep=0pt] at ([xshift=.5cm]current page.center)
-    {\includegraphics[width=18cm]{hinh/vien_sdvs.pdf}};
-\end{tikzpicture}\par
 \centering
 \setstretch{1.15}
-\vspace*{0.42cm}
+\vspace*{0.35cm}
 {\fontsize{14}{18}\selectfont\bfseries HỌC VIỆN KỸ THUẬT MẬT MÃ\par}
 \vspace{2pt}
 {\fontsize{14}{18}\selectfont\bfseries KHOA ĐIỆN TỬ – VI MẠCH\par}
-\vspace{3pt}
-\includegraphics[width=4.6cm]{hinh/hoa_tiet_sach.pdf}\par
-\vspace{0.9cm}
+\vspace{0.95cm}
 \includegraphics[height=4.7cm]{hinh/logo_sdvs.jpg}\par
-\vspace{1.05cm}
-{\fontsize{20}{26}\selectfont\bfseries BÁO CÁO THIẾT KẾ HỆ THỐNG NHÚNG\par}
-\vspace{0.65cm}
-{\fontsize{14}{18}\selectfont\bfseries ĐỀ TÀI:\par}
-\vspace{0.3cm}
-{\fontsize{15}{21.5}\selectfont\bfseries\itshape \texttt{kmeans\_ip} — Gán cụm k-means: tìm tâm gần nhất trong 4 tâm cho điểm 2D, tích lũy tổng để cập nhật tâm\par}
-\vspace{1.55cm}
-{\fontsize{13.5}{20}\selectfont
-\begin{tabular}{@{}l@{\hspace{0.6em}}l@{}}
-\bfseries Giảng viên hướng dẫn & : ThS. NGUYỄN THANH NGỌC\\[4pt]
-\bfseries Sinh viên thực hiện   & : NGUYỄN TRUNG ĐỨC\\[4pt]
-\bfseries Mã sinh viên          & : DT070111
-\end{tabular}\par}
+\vspace{1.2cm}
+\noindent\rule{\textwidth}{0.6pt}\par
+\vspace{0.55cm}
+{\fontsize{20}{25}\selectfont\bfseries Báo cáo Thiết kế hệ thống nhúng\par}
+\vspace{0.45cm}
+{\fontsize{13.5}{19}\selectfont\bfseries KMEANS\_IP – GÁN CỤM K-MEANS: TÌM TÂM GẦN NHẤT TRONG 4 TÂM CHO ĐIỂM 2D, TÍCH LŨY TỔNG ĐỂ CẬP NHẬT TÂM\par}
+\vspace{0.55cm}
+\noindent\rule{\textwidth}{0.6pt}\par
+\vspace{1.6cm}
+{\fontsize{13}{19}\selectfont
+\noindent\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}c@{}}
+\textit{Sinh viên thực hiện} & \textit{Giảng viên hướng dẫn} \\
+Nguyễn Trung Đức – DT070111 & ThS. Nguyễn Thanh Ngọc
+\end{tabular*}\par}
 \vfill
-{\fontsize{14}{18}\selectfont\bfseries Hà Nội, ngày 31 tháng 12 năm 2026\par}
+{\fontsize{13}{17}\selectfont Hà Nội, ngày 31 tháng 12 năm 2026\par}
 \vspace*{0.2cm}
 \end{titlepage}

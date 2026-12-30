@@ -1,89 +1,138 @@
-\section{CƠ SỞ LÝ THUYẾT}\label{ch2}
+\section{CƠ SỞ LÝ THUYẾT}
 
-\subsection{Thuật toán phân cụm K-Means 2D}
+\subsection{Thuật toán phân cụm K-Means trên mặt phẳng 2D}
 
-K-Means (thuật toán Lloyd) chia tập $N$ điểm dữ liệu $P = \{p_1, p_2, \dots, p_N\}$ trong mặt phẳng thành $K$ cụm rời nhau sao cho tổng bình phương khoảng cách từ các điểm tới tâm cụm (Within-Cluster Sum of Squares, viết tắt WCSS) đạt giá trị nhỏ nhất~\cite{lloyd}:
+Thuật toán K-Means~\cite{lloyd} phân chia một tập hợp gồm $N$ điểm dữ liệu vào $K$ cụm tách biệt sao cho tổng bình phương khoảng cách từ mỗi điểm tới tâm cụm đại diện của nó là nhỏ nhất. Với không gian hai chiều và số cụm cố định $K = 4$, mỗi điểm đầu vào có tọa độ $(p_x, p_y)$ và bốn tâm cụm được ký hiệu là $(c_{xk}, c_{yk})$ với $k \in \{0, 1, 2, 3\}$.
+
+Thay vì tính khoảng cách Euclid thông thường đòi hỏi phép khai căn bậc hai tốn nhiều tài nguyên phần cứng, thiết kế dùng trực tiếp bình phương khoảng cách Euclid theo phương trình~\eqref{eq:dist2}. Do hàm căn bậc hai đồng biến nghiêm ngặt trên miền số không âm, việc so sánh bình phương khoảng cách giữ nguyên hoàn toàn thứ tự lớn nhỏ giữa bốn tâm trong khi loại bỏ hoàn toàn mạch khai căn.
+
 \begin{equation}
-J(C) = \sum_{k=0}^{K-1} \sum_{p_i \in S_k} \|p_i - c_k\|_2^2
+\label{eq:dist2}
+d_k^2 = (p_x - c_{xk})^2 + (p_y - c_{yk})^2, \quad k \in \{0, 1, 2, 3\}
 \end{equation}
 
-Thuật toán lặp qua hai bước cho đến khi tọa độ bốn tâm không đổi hoặc đạt số vòng lặp giới hạn (Hình~\ref{h_luudo_kmeans}):
-\begin{enumerate}
-\item Gán nhãn cụm cho từng điểm $p_i = (p_{x,i}, p_{y,i})$ bằng cách chọn tâm $c_k$ gần nhất theo khoảng cách Euclid:
+Sau khi có bốn giá trị khoảng cách bình phương, lõi phần cứng thực hiện bước gán cụm bằng quy tắc tìm giá trị nhỏ nhất như biểu thức~\eqref{eq:argmin}. Trong trường hợp điểm dữ liệu nằm trên đường trung trực và có cùng bình phương khoảng cách tới nhiều hơn một tâm, thuật toán áp dụng quy tắc ưu tiên tất định: tâm có chỉ số nhỏ hơn sẽ được chọn theo thứ tự $\text{C0} < \text{C1} < \text{C2} < \text{C3}$. Quy tắc này giúp cả mô hình phần mềm trên Python, phần mềm nhúng C và mạch so sánh RTL cho ra cùng một đáp án duy nhất tại mọi biên hòa.
+
 \begin{equation}
-\text{cid}(p_i) = \arg\min_{k \in \{0..K-1\}} \sqrt{(p_{x,i} - c_{xk})^2 + (p_{y,i} - c_{yk})^2}
+\label{eq:argmin}
+c(p) = \min\Big\{\arg\min_{k \in \{0, 1, 2, 3\}} d_k^2\Big\}
 \end{equation}
-\item Cập nhật tọa độ mới của mỗi tâm cụm bằng trung bình cộng tất cả điểm thuộc cụm đó (nếu số điểm $|S_k| > 0$):
+
+Ở pha cập nhật tâm cuối mỗi vòng lặp, tọa độ tâm mới của cụm thứ $k$ là trung bình cộng tọa độ tất cả các điểm vừa được gán vào cụm đó, được viết dưới dạng làm tròn nguyên theo công thức~\eqref{eq:update}. Quá trình lặp giữa hai pha gán cụm và cập nhật tâm dừng lại khi toàn bộ bốn cặp tâm mới không đổi so với vòng lặp liền trước.
+
 \begin{equation}
-c_{xk}^{\text{mới}} = \frac{\sum_{p_i \in S_k} p_{x,i}}{|S_k|}, \qquad c_{yk}^{\text{mới}} = \frac{\sum_{p_i \in S_k} p_{y,i}}{|S_k|}
+\label{eq:update}
+c_{xk}^{(t+1)} = \operatorname{round}\!\left(\frac{\text{sum\_x}_k}{\text{cnt}_k}\right), \qquad c_{yk}^{(t+1)} = \operatorname{round}\!\left(\frac{\text{sum\_y}_k}{\text{cnt}_k}\right)
 \end{equation}
-\end{enumerate}
 
-\hinhve{luudo_kmeans}{Lưu đồ thuật toán K-Means 2D và vòng lặp cập nhật tâm theo chuẩn ISO 5807}{h_luudo_kmeans}
+Hình~\ref{fig:py_clusters} minh họa tập dữ liệu 128 điểm vàng do kịch bản Python \code{train\_kmeans.py} tạo ra với hạt giống cố định \code{seed = 42}. Ban đầu chương trình sinh 120 điểm phân bố chuẩn Gauss xoay quanh bốn tâm thực với độ lệch chuẩn $\sigma = 15{,}0$. Khởi tạo từ bốn tâm gần gốc tọa độ \code{INIT\_CENTROIDS} là $(-10,-10)$, $(10,-10)$, $(-10,10)$ và $(10,10)$, thuật toán K-Means dấu phẩy động hội tụ sau đúng 2 vòng lặp về bốn tâm \code{(-67,77; -60,40)}, \code{(64,43; -62,07)}, \code{(-64,13; 60,77)} và \code{(64,63; 62,90)}.
 
-\subsection{Lượng tử hóa số nguyên INT8 và phân tích độ rộng bit}\label{s_luongtu}
+\hinhanh{fig_python_clusters.png}{Phân bố 128 điểm dữ liệu mẫu và 4 tâm hội tụ trong không gian int8}{fig:py_clusters}{0.86\textwidth}
 
-Thực hiện K-Means bằng số thực dấu phẩy động IEEE 754 32 bit kèm phép khai căn bậc hai $\sqrt{\cdot}$ đòi hỏi nhiều tài nguyên logic và độ trễ lớn trên FPGA. Tham khảo cách chuyển đổi tính toán suy luận về số nguyên thuần túy của Jacob và cộng sự~\cite{jacob}, đề tài dùng phép tính cố định số nguyên theo bốn quy tắc sau:
+Khi làm tròn các tâm hội tụ sang dạng \code{int8} cho phần cứng, bốn tâm thu được là \code{TRAINED\_CENTROIDS} gồm C0 $(-68, -60)$, C1 $(64, -62)$, C2 $(-64, 61)$ và C3 $(65, 63)$. So sánh nhãn phân cụm trước và sau lượng tử hóa cho thấy tỷ lệ giữ nguyên đạt $120/120$ điểm ($100{,}00\%$). Kịch bản sau đó bổ sung thêm 8 điểm biên và điểm đặc biệt gồm bốn điểm trùng tâm, hai điểm góc cực trị $(-128, -128)$ và $(127, 127)$, điểm gốc $(0, 0)$ và điểm hòa $(-2, -61)$ có $d_0^2 = d_1^2 = 4.357$. Toàn bộ 128 điểm cùng đáp án chuẩn được xuất tự động ra tệp \code{kmeans\_dataset.h} với thông số thống kê liệt kê ở Bảng~\ref{tab:dataset}.
 
-\begin{itemize}
-\item Bỏ phép căn bậc hai vì hàm $f(u) = \sqrt{u}$ đồng biến trên $[0, +\infty)$. Việc tìm tâm có khoảng cách Euclid nhỏ nhất hoàn toàn tương đương với việc tìm cực tiểu của \textit{bình phương khoảng cách Euclid}:
+\begin{table}[H]
+\centering
+\caption{Thông số tập dữ liệu kiểm chứng 128 điểm vàng}
+\label{tab:dataset}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{2.3cm}|M{2.8cm}|M{1.8cm}|M{3.0cm}|Z|}
+\hline
+\dau{Cụm} & \dau{Tâm TRAINED} & \dau{Số điểm} & \dau{Tổng tích lũy chuẩn} & \dau{Ghi chú biên} \\ \hline
+C0 & (-68, -60) & 32 & sum\_x = -2163, sum\_y = -2001 & Bao gồm điểm hòa (-2, -61) và (-128, -128). \\ \hline
+C1 & (64, -62) & 31 & sum\_x = 2060, sum\_y = -1990 & Có cùng khoảng cách 4357 tới (-2, -61) nhưng nhường C0. \\ \hline
+C2 & (-64, 61) & 33 & sum\_x = -2116, sum\_y = 2011 & Bao gồm gốc (0, 0) với bình phương khoảng cách 7817. \\ \hline
+C3 & (65, 63) & 32 & sum\_x = 2131, sum\_y = 2077 & Bao gồm điểm cực dương (127, 127) với dist2 = 7940. \\ \hline
+\end{tabularx}}
+\end{table}
+
+\subsection{Số học cố định 8 bit có dấu và phân tích tràn bit}
+
+Mỗi thành phần tọa độ đầu vào $p_x, p_y$ và tâm cụm $c_{xk}, c_{yk}$ là số nguyên có dấu 8 bit nằm trong đoạn $[-128, 127]$. Nếu thực hiện phép trừ $p_x - c_{xk}$ trên độ rộng 8 bit, kết quả ở hai đầu biên như $-128 - 127 = -255$ hoặc $127 - (-128) = +255$ sẽ bị tràn dấu ngay lập tức. Do đó thành phần hiệu bắt buộc mở rộng dấu lên 9 bit có dấu (\code{signed(8 downto 0)}) để bao phủ trọn vẹn đoạn $[-255, 255]$.
+
+Nhân hai số 9 bit có dấu cho tích 18 bit có dấu, nhưng giá trị bình phương $\Delta x_k^2$ và $\Delta y_k^2$ luôn không âm và đạt cực đại $(-255)^2 = 65.025$. Cộng hai số không âm này tạo ra cực đại tuyệt đối của bình phương khoảng cách theo phương trình~\eqref{eq:overflow}:
+
 \begin{equation}
-d_k^2 = (p_x - c_{xk})^2 + (p_y - c_{yk})^2 = \Delta x_k^2 + \Delta y_k^2
+\label{eq:overflow}
+0 \le d_k^2 = \Delta x_k^2 + \Delta y_k^2 \le (-255)^2 + (-255)^2 = 130.050 < 2^{18} - 1 = 262.143
 \end{equation}
-\item Tọa độ đầu vào và bốn tâm cụm được lượng tử hóa sang kiểu số nguyên có dấu 8 bit (\code{int8}, dải giá trị $[-128, +127]$). Khi tính hiệu $\Delta x_k = p_x - c_{xk}$, kết quả nằm trong đoạn $[-255, +255]$, vượt quá giới hạn biểu diễn của 8 bit bù hai ($[-128, +127]$). Vì vậy, $\Delta x_k$ và $\Delta y_k$ phải được mở rộng dấu lên 9 bit (\code{signed(8 downto 0)}).
-\item Bình phương một số trong đoạn $[-255, +255]$ cho giá trị từ $0$ đến $65\,025$. Tổng bình phương hai trục đạt cực đại tại góc đối nhau:
+
+Kết quả chứng minh biểu diễn không dấu 18 bit (\code{unsigned(17 downto 0)}) đủ rộng cho mọi tổ hợp tọa độ và tâm hợp lệ trong không gian 8 bit có dấu mà không bao giờ xảy ra tràn số~\cite{jacob}. Trong mã nguồn VHDL, tín hiệu tích 18 bit từ phép nhân có dấu được lấy phần giá trị 18 bit chuyển sang \code{unsigned} trước khi cộng tổng để tạo ra kết quả 18 bit chính xác tuyệt đối.
+
+Ở bước tích lũy, các thanh ghi \code{sum\_x[k]} và \code{sum\_y[k]} dùng kiểu có dấu 32 bit trong đoạn $[-2.147.483.648, 2.147.483.647]$. Ngay cả khi toàn bộ điểm rơi liên tiếp vào một cụm tại biên cực trị $-128$, bộ tích lũy vẫn chứa được hơn $16{,}7$ triệu điểm trước khi tràn. Tương tự, các bộ đếm không dấu 32 bit \code{cnt[k]} và \code{total\_pts} cho phép đếm hơn $4{,}29$ tỷ điểm liên tiếp. Bảng~\ref{tab:bitwidth} hệ thống lại toàn bộ độ rộng bit qua từng công đoạn tính toán, còn Bảng~\ref{tab:fp_vs_int8} so sánh chi phí tài nguyên khi chọn số học cố định 8 bit thay vì dấu phẩy động IEEE 754 đơn 32 bit.
+
+\begin{table}[H]
+\centering
+\caption{Độ rộng bit và miền giá trị trong lõi tính toán kmeans\_core}
+\label{tab:bitwidth}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{3.0cm}|M{3.2cm}|M{3.6cm}|Z|}
+\hline
+\dau{Tín hiệu} & \dau{Kiểu dữ liệu VHDL} & \dau{Miền giá trị thực tế} & \dau{Lý do chọn độ rộng} \\ \hline
+\code{px}, \code{py}, \code{cx}, \code{cy} & \code{signed(7 downto 0)} & $[-128, 127]$ & Chuẩn hóa tọa độ gọn 2 byte mỗi điểm. \\ \hline
+\code{dx}, \code{dy} & \code{signed(8 downto 0)} & $[-255, 255]$ & Mở rộng 1 bit tránh tràn phép trừ. \\ \hline
+\code{dx2}, \code{dy2} & \code{unsigned(17 downto 0)} & $[0, 65.025]$ & Tích bình phương không âm trên cùng bề rộng tổng. \\ \hline
+\code{dist2} & \code{unsigned(17 downto 0)} & $[0, 130.050]$ & Nhỏ hơn giới hạn 262.143 của 18 bit không dấu. \\ \hline
+\code{sum\_x}, \code{sum\_y} & \code{signed(31 downto 0)} & $[-2^{31}, 2^{31}-1]$ & Khớp bus AXI 32 bit, tích lũy trên 16,7 triệu điểm. \\ \hline
+\code{cnt}, \code{total\_pts} & \code{unsigned(31 downto 0)} & $[0, 2^{32}-1]$ & Không tràn khi chạy kiểm thử dài hạn. \\ \hline
+\end{tabularx}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{So sánh kiến trúc số học int8 cố định và dấu phẩy động 32 bit}
+\label{tab:fp_vs_int8}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{3.4cm}|M{4.8cm}|Z|}
+\hline
+\dau{Tiêu chí} & \dau{Số học int8 cố định (đã chọn)} & \dau{Dấu phẩy động IEEE 754} \\ \hline
+Truyền tham số AXI & Đóng gói gọn một điểm 2D trong một từ 32 bit \code{POINT\_IN}. & Cần hai lần ghi riêng cho \code{px} và \code{py}, tăng gấp đôi số giao dịch bus. \\ \hline
+Tài nguyên tính $d_k^2$ & Chỉ dùng LUT và CARRY4 trong lõi, tiêu thụ 0 khối DSP48. & Cần nhiều khối IP cộng/nhân dấu phẩy động và DSP48 cho cả 4 kênh. \\ \hline
+Độ trễ đường ống & 3 chu kỳ clock cố định từ đầu vào đến bộ tích lũy. & Độ trễ 10 đến 25 chu kỳ tùy độ sâu pipeline các bộ tính floating-point. \\ \hline
+Độ chính xác phân cụm & Giữ nguyên 100\% nhãn cụm trên tập mẫu thử 120 điểm. & Không sai số lượng tử hóa khi tâm chưa hội tụ hẳn về số nguyên. \\ \hline
+\end{tabularx}}
+\end{table}
+
+\subsection{Quy tắc làm tròn đối xứng khi cập nhật tâm cụm}
+
+Trong ngôn ngữ C, toán tử chia nguyên chuẩn cắt phần thập phân về phía số 0 thay vì làm tròn gần nhất. Nếu áp dụng phép chia mặc định với biểu thức cộng nửa mẫu số không phân biệt dấu, các tọa độ âm ở Cụm 0, Cụm 1 hoặc Cụm 2 sẽ bị làm tròn sai lệch đi 1 đơn vị mỗi lần cập nhật. Để bảo toàn tính đối xứng qua gốc 0 và khớp kết quả với hàm làm tròn chuẩn, phần mềm sử dụng hàm \code{c\_round\_div(sum, cnt)} định nghĩa theo biểu thức~\eqref{eq:rounddiv}.
+
 \begin{equation}
-d_{\max}^2 = (-255)^2 + (-255)^2 = 65\,025 + 65\,025 = 130\,050
+\label{eq:rounddiv}
+\operatorname{round\_div}(s, n) =
+\begin{cases}
+\lfloor (s + \lfloor n/2 \rfloor) / n \rfloor & \text{nếu } s \ge 0 \\
+-\lfloor (-s + \lfloor n/2 \rfloor) / n \rfloor & \text{nếu } s < 0
+\end{cases}
+\quad (n > 0)
 \end{equation}
-Giá trị $130\,050$ nhỏ hơn $2^{17} - 1 = 131\,071$ nhưng phép nhân \code{signed(8 downto 0) * signed(8 downto 0)} trong VHDL trả về vector 18 bit. Thiết kế chọn \code{unsigned(17 downto 0)} (tối đa $262\,143$) để khớp trực tiếp độ rộng kết quả phép nhân và tránh sai lệch bit dấu ở biên cực đại.
-\item Để phục vụ bước cập nhật tâm ngay trên mạch, lõi duy trì bốn cặp thanh ghi cộng dồn \code{sum\_x[k]}, \code{sum\_y[k]} kiểu \code{signed(31 downto 0)} và bộ đếm \code{cnt[k]} kiểu \code{unsigned(31 downto 0)}. Cuối mỗi vòng, MicroBlaze đọc bốn cặp giá trị này và tính chia làm tròn \code{c\_round\_div(sum, cnt)} cho bốn tâm, tránh phải dựng khối chia phần cứng.
-\end{itemize}
 
-\subsection{Ví dụ tính tay từng bước và trường hợp biên}
+Ngoài ra, cần phân biệt sự khác nhau tự nhiên giữa bốn tâm \code{TRAINED\_\allowbreak CENTROIDS} và bốn tâm thu được khi chạy \code{Test 3} trên chip thật. Trong Python, tâm \code{(-68, -60)}, \code{(64, -62)}, \code{(-64, 61)}, \code{(65, 63)} được huấn luyện chỉ trên 120 điểm phân bố Gauss ban đầu. Khi khởi động trên chip, \code{Test 3} chạy cập nhật lặp từ \code{INIT\_\allowbreak CENTROIDS} trên toàn bộ 128 điểm gồm cả gốc tọa độ và bốn điểm biên, nên kết quả hội tụ ở vòng 2 dịch sang \code{(-66, -61)}, \code{(66, -64)}, \code{(-66, 63)}, \code{(67, 65)} là hoàn toàn đúng theo dữ liệu nạp vào phần cứng.
 
-Với bộ bốn tâm \code{int8} thu được từ tập huấn luyện Python (\code{seed = 42}): $C_0(-68,-60)$, $C_1(64,-62)$, $C_2(-64,61)$ và $C_3(65,63)$, ba trường hợp dưới đây minh họa cách mạch tính và phá hòa khoảng cách.
+\subsection{Giao thức bus AXI4-Lite và hai thời điểm hoàn thành}
 
-\tieude{Trường hợp 1: Điểm nằm gần một tâm, $P(-70, -60)$}
-Bốn nhánh tính đồng thời hiệu 9 bit có dấu và tổng bình phương không dấu:
-\begin{align*}
-k=0:\;& \Delta x_0 = -70 - (-68) = -2,\; \Delta y_0 = 0 \;\Rightarrow\; d_0^2 = (-2)^2 + 0^2 = \mathbf{4} \\
-k=1:\;& \Delta x_1 = -70 - 64 = -134,\; \Delta y_1 = 2 \;\Rightarrow\; d_1^2 = 17\,956 + 4 = 17\,960 \\
-k=2:\;& \Delta x_2 = -70 - (-64) = -6,\; \Delta y_2 = -121 \;\Rightarrow\; d_2^2 = 36 + 14\,641 = 14\,677 \\
-k=3:\;& \Delta x_3 = -70 - 65 = -135,\; \Delta y_3 = -123 \;\Rightarrow\; d_3^2 = 18\,225 + 15\,129 = 33\,354
-\end{align*}
-Cây so sánh \code{<=} chọn $\min(d_0^2, d_1^2) = C_0(4)$ và $\min(d_2^2, d_3^2) = C_2(14\,677)$, bước so sánh cuối cho kết quả cụm thắng là $C_0$ (\code{dist2 = 4}, \code{cluster\_led = 0001} làm sáng \code{LD4}).
+Bộ xử lý MicroBlaze đọc ghi ngoại vi \code{kmeans\_ip\_0} qua giao diện ánh xạ bộ nhớ AXI4-Lite chuẩn AMBA~\cite{axi}. Giao thức chia việc truyền tin thành năm kênh độc lập gồm kênh địa chỉ ghi AW, kênh dữ liệu ghi W, kênh phản hồi ghi B cho chiều ghi và hai kênh AR, R cho chiều đọc như minh họa tại Hình~\ref{fig:axikenh}.
 
-\tieude{Trường hợp 2: Điểm cách đều hai tâm, $P(-2, -61)$ (chỉ số 124)}
-\begin{align*}
-k=0:\;& \Delta x_0 = -2 - (-68) = 66,\; \Delta y_0 = -1 \;\Rightarrow\; d_0^2 = 4\,356 + 1 = \mathbf{4\,357} \\
-k=1:\;& \Delta x_1 = -2 - 64 = -66,\; \Delta y_1 = 1 \;\Rightarrow\; d_1^2 = 4\,356 + 1 = \mathbf{4\,357} \\
-k=2:\;& \Delta x_2 = 62,\; \Delta y_2 = -122 \;\Rightarrow\; d_2^2 = 3\,844 + 14\,884 = 18\,728 \\
-k=3:\;& \Delta x_3 = -67,\; \Delta y_3 = -124 \;\Rightarrow\; d_3^2 = 4\,489 + 15\,376 = 19\,865
-\end{align*}
-Do $d_0^2 = d_1^2 = 4\,357$ và lõi dùng phép so sánh không ngặt \code{<=} ($d_0^2 \le d_1^2$), chỉ số nhỏ hơn được ưu tiên nên điểm này thuộc về cụm $C_0$. Quy ước phá hòa theo thứ tự $C_0 < C_1 < C_2 < C_3$ được cài giống hệt nhau trong cả mã Python và mạch VHDL.
+\hinhve{axikenh}{Năm kênh giao tiếp và quy tắc bắt tay của chuẩn AXI4-Lite}{fig:axikenh}
 
-\tieude{Trường hợp 3: Điểm góc cực trị $P(-128, -128)$}
-Với bộ tâm huấn luyện, điểm góc $(-128,-128)$ cách $C_0(-68,-60)$ đoạn ngắn nhất với $\Delta x_0 = -60$, $\Delta y_0 = -68$, cho $d_0^2 = 3\,600 + 4\,624 = \mathbf{8\,224}$. Khi kiểm tra trường hợp xấu nhất bằng testbench (đặt $C_0 = (127, 127)$), $d_0^2 = (-255)^2 + (-255)^2 = \mathbf{130\,050} < 262\,143$, xác nhận thanh ghi 18 bit không tràn.
+Tất cả các kênh hoạt động đồng bộ theo cạnh lên xung nhịp \code{ACLK}. Một gói tin chỉ được truyền thành công trên kênh tại đúng chu kỳ đồng hồ mà hai tín hiệu \code{VALID} (từ phía phát) và \code{READY} (từ phía nhận) cùng mang mức logic 1. Quy định của từng kênh sử dụng trong IP được ghi rõ ở Bảng~\ref{tab:axichan}.
 
-Hình~\ref{h_python_clusters} biểu diễn phân bố của 128 điểm dữ liệu thử nghiệm trên mặt phẳng \code{int8} (120 điểm phân bố Gauss quanh bốn vùng đặc trưng kèm 8 điểm góc, gốc tọa độ, trùng tâm và điểm hòa). Nhãn cụm sinh ra từ bộ tâm \code{int8} trùng \textbf{120/120 (100,00\%)} so với bộ tâm số thực \code{float64} [(-67,77; -60,40), (64,43; -62,07), (-64,13; 60,77), (64,63; 62,90)].
+\begin{table}[H]
+\centering
+\caption{Đặc điểm năm kênh giao tiếp AXI4-Lite trong khối kmeans\_ip\_0}
+\label{tab:axichan}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{1.5cm}|M{2.8cm}|M{2.6cm}|M{2.3cm}|Z|}
+\hline
+\dau{Kênh} & \dau{Nội dung chính} & \dau{Phía phát VALID} & \dau{Phía phát READY} & \dau{Vai trò trong thiết kế IP} \\ \hline
+AW & Địa chỉ ghi 7 bit & MicroBlaze & \code{kmeans\_ip\_0} & Truyền độ lệch từ \code{0x00} đến \code{0x60}. \\ \hline
+W & Dữ liệu 32 bit, WSTRB & MicroBlaze & \code{kmeans\_ip\_0} & Truyền tâm cụm, lệnh CTRL hoặc điểm \code{POINT\_IN}. \\ \hline
+B & Mã phản hồi BRESP & \code{kmeans\_ip\_0} & MicroBlaze & Trả mã \code{OKAY (00)} xác nhận thanh ghi đã chốt. \\ \hline
+AR & Địa chỉ đọc 7 bit & MicroBlaze & \code{kmeans\_ip\_0} & Chọn 1 trong 25 thanh ghi để đọc ra ngoài. \\ \hline
+R & Dữ liệu đọc và RRESP & \code{kmeans\_ip\_0} & MicroBlaze & Trả \code{RESULT}, \code{MIN\_DIST2} hoặc các bộ tích lũy. \\ \hline
+\end{tabularx}}
+\end{table}
 
-\hinhanh{fig_python_clusters.png}{Phân bố 128 điểm dữ liệu 2D \code{int8} và bốn tâm cụm chuẩn từ mô hình Python (\code{seed = 42})}{h_python_clusters}{0.74\linewidth}
+Trong lập trình điều khiển phần cứng tăng tốc, cần phân biệt hai thời điểm hoàn thành khác nhau giữa giao dịch bus AXI và mạch tính toán lõi. Khi kênh phản hồi ghi B phát tín hiệu \code{BVALID = 1}, điều đó chỉ xác nhận tọa độ \code{(px, py)} đã ghi vào thanh ghi đầu vào của lớp giao tiếp AXI và phát xung \code{point\_valid\_pulse} kéo dài 1 chu kỳ. Lúc này đường ống 3 tầng của lõi \code{kmeans\_core} mới bắt đầu xử lý ở Tầng 1.
 
-\subsection{Giao thức bus AMBA AXI4-Lite}
-
-AMBA AXI4-Lite là phiên bản rút gọn của chuẩn AXI4, chuyên dùng cho giao dịch đọc/ghi từng thanh ghi đơn lẻ và không hỗ trợ truyền burst nhiều nhịp liên tiếp~\cite{axi}. Giao diện \code{S00\_AXI} của \code{kmeans\_ip} sử dụng bus dữ liệu 32 bit (\code{WDATA}/\code{RDATA}), bus địa chỉ byte 7 bit (\code{AWADDR}/\code{ARADDR} đánh địa chỉ không gian 128\,B) qua năm kênh độc lập như Hình~\ref{h_axikenh}:
-
-\begin{itemize}
-\item Nhóm kênh ghi gồm kênh địa chỉ ghi \textbf{AW} (\code{AWADDR}, \code{AWPROT}), kênh dữ liệu ghi \textbf{W} (\code{WDATA}, mặt nạ byte \code{WSTRB[3:0]}) và kênh phản hồi ghi \textbf{B} (\code{BRESP} trả trạng thái \code{OKAY = 2'b00}).
-\item Nhóm kênh đọc gồm kênh địa chỉ đọc \textbf{AR} (\code{ARADDR}, \code{ARPROT}) và kênh dữ liệu đọc \textbf{R} (\code{RDATA}, \code{RRESP}).
-\end{itemize}
-
-Cả năm kênh truyền dựa trên cặp tín hiệu bắt tay \code{VALID/READY}: dữ liệu chỉ được chốt tại cạnh lên của xung \code{ACLK} khi đồng thời \code{VALID = 1} và \code{READY = 1}. Cơ chế đồng bộ này giúp khối giải mã địa chỉ tách xung kích 1 chu kỳ sạch cho từng lần ghi vào thanh ghi điểm hoặc xóa bộ tích lũy.
-
-\hinhve{axikenh}{Năm kênh giao tiếp AMBA AXI4-Lite giữa Master và \code{kmeans\_ip}}{h_axikenh}
-
-\subsection{MicroBlaze và kỹ thuật đường ống trên Artix-7}
-
-Vì chip FPGA Artix-7 \code{xc7a35ticsg324-1L} không có lõi CPU cứng như dòng Zynq, hệ thống dùng bộ xử lý mềm 32 bit kiến trúc RISC \textbf{MicroBlaze}~\cite{ug984}. MicroBlaze nối trực tiếp tới bộ nhớ chương trình và dữ liệu \code{128 KB} LMB BRAM qua bus LMB trễ 1 chu kỳ, đồng thời truy cập UARTLite, GPIO và \code{kmeans\_ip\_0} qua cầu nối \code{AXI Interconnect}.
-
-Về cấu trúc mạch số, chèn các thanh ghi đệm Flip-Flop để chia nhỏ đường tổ hợp dài thành nhiều tầng đường ống (pipeline) giúp rút ngắn độ trễ đường găng giữa hai thanh ghi liên tiếp. Dù thời gian chờ kết quả cho một điểm riêng lẻ tăng thành 3 chu kỳ xung nhịp, kỹ thuật này giúp thiết kế đáp ứng ràng buộc tần số 100\,MHz và nhận liên tục một điểm mới sau mỗi chu kỳ xung nhịp khi hoạt động theo luồng.
+Nếu phần mềm đọc ngay thanh ghi \code{RESULT} ngay sau lệnh ghi \code{POINT\_IN} mà không chờ, giá trị đọc về có thể thuộc điểm của lần gọi trước đó. Để tránh sai lệch, giao diện AXI nối tín hiệu \code{core\_busy} vào bit 3 thanh ghi \code{RESULT}. Khi bất kỳ tầng nào của lõi đang mang dữ liệu hợp lệ hoặc xung khởi chạy vừa phát, \code{busy} duy trì ở mức 1. Chương trình nhúng chỉ được phép đọc kết quả và tổng tích lũy sau khi thăm dò thấy bit \code{busy} chuyển về 0.

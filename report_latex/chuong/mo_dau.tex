@@ -1,16 +1,12 @@
-\section*{LỜI MỞ ĐẦU}
-\addcontentsline{toc}{section}{LỜI MỞ ĐẦU}
+\section*{LỜI NÓI ĐẦU}
+\addcontentsline{toc}{section}{LỜI NÓI ĐẦU}
 
-Phân cụm K-Means là một thuật toán học không giám sát quen thuộc, thường được dùng để gom nhóm dữ liệu cảm biến hoặc tiền xử lý tín hiệu ngay tại nút đo nhúng. Khi chạy hoàn toàn bằng phần mềm trên vi xử lý nhỏ như MicroBlaze ở tần số 100\,MHz, việc lặp qua các tâm cụm để tính hiệu tọa độ, nhân bình phương và rẽ nhánh so sánh bốn khoảng cách làm tốn nhiều chu kỳ lệnh. Chuyển các phép toán lặp lại này sang mạch số song song trên FPGA giúp rút ngắn thời gian xử lý mỗi điểm xuống mức hàng chục nanô giây và giảm tải cho CPU chính.
+Thuật toán phân cụm K-Means lặp đi lặp lại việc tính khoảng cách từ từng điểm dữ liệu tới toàn bộ tâm cụm, chọn tâm gần nhất và cộng dồn tọa độ để cập nhật tâm mới. Nếu thực hiện tuần tự vòng lặp tính bình phương hiệu và so sánh trên một bộ xử lý nhúng đơn nhân như MicroBlaze ở tần số 100 MHz, chi phí thời gian cho mỗi điểm dữ liệu sẽ tăng nhanh theo số cụm và kích thước tập mẫu. Thiết kế phần cứng chuyên dụng trên FPGA cho phép tính song song khoảng cách tới tất cả các tâm trong cùng một chu kỳ.
 
-Trong đồ án môn học Thiết kế hệ thống nhúng, em thực hiện đề tài \textbf{``\code{kmeans\_ip}: Gán cụm k-means, tìm tâm gần nhất trong 4 tâm cho điểm 2D, tích lũy tổng để cập nhật tâm''} trên kit Digilent Arty A7-35T. Thay vì giữ số thực dấu phẩy động và phép khai căn bậc hai, toàn bộ tọa độ được lượng tử hóa sang số nguyên có dấu 8 bit (\code{int8}) và so sánh theo bình phương khoảng cách Euclid 18 bit. Lõi tính toán viết bằng VHDL chạy song song bốn nhánh khoảng cách, tách pipeline 3 tầng để đạt timing closure ở 100\,MHz mà không dùng khối nhân DSP. Khối IP tích hợp thêm bốn bộ cộng dồn 32 bit để MicroBlaze có thể đọc tổng và tự cập nhật lại tâm ngay trên chip.
+Trong đề tài này, em thiết kế khối ngoại vi phần cứng kmeans\_ip trên bo mạch Digilent Arty A7-35T. Hệ thống xử lý điểm dữ liệu hai chiều dạng số nguyên có dấu 8 bit và phân vào bốn cụm từ C0 đến C3. Lõi tính toán áp dụng kiến trúc đường ống 3 tầng chạy ở 100 MHz, vừa xuất chỉ số cụm tức thời vừa tích lũy tổng tọa độ và số điểm của từng cụm vào bốn bộ đếm 32 bit. Bộ xử lý MicroBlaze điều khiển IP qua bus AXI4-Lite và chỉ đảm nhận phần chia làm tròn để cập nhật tâm giữa các vòng lặp.
 
-Báo cáo gồm sáu chương, phần kết luận và phụ lục:
-\begin{itemize}
-\item Chương I nêu bài toán, mục tiêu, giới hạn thiết kế, chỉ tiêu đánh giá và công cụ sử dụng.
-\item Chương II trình bày thuật toán K-Means 2D, phân tích độ rộng bit \code{int8}, chuẩn bus AXI4-Lite và cấu trúc hệ MicroBlaze.
-\item Chương III mô tả thiết kế lõi \code{kmeans\_core} 3 tầng, bản đồ 25 thanh ghi và quy trình đóng gói IP chuẩn UG1118.
-\item Chương IV ghi lại kết quả kiểm tra theo bốn bước, từ tập mẫu Python, testbench VHDL của lõi đến mô phỏng bus AXI VIP.
-\item Chương V trình bày phần cứng SoC trên Vivado, chương trình C viết trên Vitis và kết quả đo trực tiếp trên bo mạch Arty A7-35T qua UART và LED.
-\item Chương VI thống kê tài nguyên, đối chiếu số Flip-Flop với mã RTL, so sánh kết quả thời gian tĩnh trước và sau khi sửa pipeline, kèm đánh giá công suất ước tính.
-\end{itemize}
+Để bảo đảm tính thống nhất từ mô phỏng tới phần cứng thật, tập dữ liệu 128 điểm vàng được sinh cố định từ kịch bản Python cùng hạt giống ngẫu nhiên xác định rồi xuất thành tệp tiêu đề ngôn ngữ C. Nhờ dùng chung một tập kiểm chứng ở cả bài kiểm tra RTL, môi trường AXI VIP và chương trình nhúng trên mạch, mọi sai khác về làm tròn số học hay thứ tự ưu tiên khi khoảng cách bằng nhau đều được phát hiện trực tiếp.
+
+Báo cáo được tổ chức thành bốn chương chính. Chương 1 trình bày đặt vấn đề, phân công nhiệm vụ giữa phần cứng với phần mềm và bộ tiêu chí đánh giá hệ thống. Chương 2 phân tích cơ sở toán học của thuật toán K-Means số học cố định 8 bit và cơ chế giao tiếp AXI4-Lite. Chương 3 trình bày chi tiết cấu trúc hệ thống trên Vivado, bản đồ 25 thanh ghi, thiết kế đường ống 3 tầng, lưu đồ thuật toán cùng chương trình điều khiển trên MicroBlaze. Chương 4 ghi nhận và phân tích kết quả mô phỏng XSim, tổng hợp tài nguyên, đóng định thời trên chip Artix-7 và thử nghiệm thực tế qua cổng UART COM15 cùng các đèn LED trên bo mạch.
+
+Qua kiểm chứng, mô phỏng lõi kmeans\_core và mô phỏng toàn IP qua AXI VIP đều vượt qua toàn bộ phép thử với độ trễ đường ống 3 chu kỳ clock. Hệ thống sau triển khai sử dụng 2.890 LUT, 2.322 Slice Register, đóng định thời dương ở 100 MHz với WNS bằng +0,010 ns và công suất ước tính 0,197 W. Trên bo mạch Arty A7-35T, phần cứng khớp hoàn toàn 128 trên 128 điểm mẫu kiểm chứng, hội tụ sau 2 vòng lặp khi cập nhật tâm trên chip và phản hồi đúng tọa độ gửi từ máy tính.

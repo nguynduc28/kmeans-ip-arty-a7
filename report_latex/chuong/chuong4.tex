@@ -1,72 +1,208 @@
-\section{KIỂM CHỨNG CHỨC NĂNG ĐA TẦNG}\label{ch4}
+\section{MÔ PHỎNG VÀ THỰC NGHIỆM}
 
-\subsection{Chiến lược kiểm chứng bốn bước}
+\subsection{Kiểm thử lõi kmeans\_core trên XSim}
 
-Trước khi nạp xuống bo mạch thật, thiết kế được kiểm tra theo bốn mức tăng dần như Hình~\ref{h_kiemchung_4tang}: đối chiếu độ lệch lượng tử hóa bằng Python, chạy bảy kịch bản testbench cho lõi \code{kmeans\_core.vhd} trong XSIM, mô phỏng giao tiếp 25 thanh ghi AXI4-Lite với AXI Verification IP, và cuối cùng chạy trực tiếp trên kit Arty A7-35T (trình bày ở Chương~\ref{ch5}).
+Môi trường kiểm thử độc lập \code{tb\_kmeans\_core.vhd} đánh giá hoạt động đồng bộ của lõi RTL trước khi đóng gói thành IP AXI. Trong dạng sóng mô phỏng ở Hình~\ref{fig:xsim_core}, khi \code{point\_valid} lên mức 1 tại cạnh xung nhịp thứ nhất (sau mốc 46 ns), cờ \code{busy} lập tức chuyển lên 1 trong ba chu kỳ đường ống kế tiếp rồi trả về \code{cluster\_id}, \code{min\_dist2}, \code{result\_valid = 1} và đèn \code{cluster\_led} tương ứng ở cạnh thứ ba.
 
-\hinhve{kiemchung_4tang}{Bốn bước kiểm chứng từ mô hình Python đến bo mạch thật}{h_kiemchung_4tang}
-\FloatBarrier
+\hinhanh{xsim_core_waveform.png}{Kết quả mô phỏng dạng sóng lõi kmeans\_core trong tb\_kmeans\_core}{fig:xsim_core}{0.95\textwidth}
 
-\subsection{Kiểm chứng mô hình tham chiếu Python Golden}
+Bảng~\ref{tab:tbcore} tóm tắt bảy kịch bản kiểm thử nối tiếp trên cửa sổ XSim. Ở phép thử nạp liên tiếp 8 điểm với tốc độ 1 điểm mỗi chu kỳ (khoảng thời gian từ 290 ns đến 365 ns trên dạng sóng), bộ đếm tổng \code{total\_pts} tăng đều từng đơn vị từ 1 đến 8, trong khi các thanh ghi tích lũy riêng như \code{cnt0} tăng lên 2 với \code{sum\_x0 = -148} và \code{sum\_y0 = -130}. Ngay sau đó ở thời điểm 385 ns, xung \code{clear\_acc = 1} đặt lại toàn bộ bộ tích lũy về 0 và đưa \code{result\_valid} về 0 tại mốc 406 ns, hoàn tất với thông báo \code{KMEANS\_CORE\_TB\_ALL\_PASSED}.
 
-Kịch bản \code{python/train\_kmeans.py} tạo 120 điểm dữ liệu theo bốn phân bố chuẩn (\code{seed = 42}, $\sigma = 15{,}0$) xoay quanh bốn tâm mẫu $(-68,-62)$, $(66,-58)$, $(-64,62)$, $(64,64)$ và giới hạn tọa độ vào đoạn $[-128, 127]^2$. Chạy thuật toán bằng số thực \code{float64} từ bốn tâm khởi tạo $\{(-10,-10), (10,-10), (-10,10), (10,10)\}$, thuật toán hội tụ sau 2 vòng lặp, sau đó bốn tâm được làm tròn về số nguyên \code{int8} như Bảng~\ref{b_python_golden}.
-
-\begin{table}[H]\centering\tablefont
-\caption{Kết quả huấn luyện \code{float64} và lượng tử hóa \code{int8} (\code{seed = 42})}\label{b_python_golden}
-\begin{tabular}{|N{1.2cm}|N{3.7cm}|N{2.7cm}|N{1.4cm}|N{2.25cm}|N{2.25cm}|}
+\begin{table}[H]
+\centering
+\caption{Các kịch bản kiểm thử chức năng trong tb\_kmeans\_core.vhd}
+\label{tab:tbcore}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{1.2cm}|M{4.4cm}|M{4.4cm}|Z|}
 \hline
-\daut{Cụm} & \dau{Tâm \code{float64}} & \dau{Tâm \code{int8}} & \dau{Số điểm} & \dau{Tổng $\sum p_x$} & \dau{Tổng $\sum p_y$} \\ \hline
-$C_0$ & $(-67{,}77;\,-60{,}40)$ & $(-68,\,-60)$ & 32 & $-2\,163$ & $-2\,001$ \\ \hline
-$C_1$ & $(64{,}43;\,-62{,}07)$ & $(64,\,-62)$ & 31 & $2\,060$ & $-1\,990$ \\ \hline
-$C_2$ & $(-64{,}13;\,60{,}77)$ & $(-64,\,61)$ & 33 & $-2\,116$ & $2\,011$ \\ \hline
-$C_3$ & $(64{,}63;\,62{,}90)$ & $(65,\,63)$ & 32 & $2\,131$ & $2\,077$ \\ \hline
-\multicolumn{3}{|c|}{\textbf{Tổng cộng trên bộ 128 điểm chuẩn}} & \textbf{128} & \multicolumn{2}{c|}{\textbf{Khớp nhãn 120/120 (100,00\%)}} \\ \hline
-\end{tabular}
+\dau{STT} & \dau{Kịch bản kiểm tra} & \dau{Giá trị kích thích chính} & \dau{Kết quả xác nhận} \\ \hline
+1 & Kiểm tra trạng thái reset & Giữ \code{rst\_n = 0} trong 40 ns đầu. & \code{result\_valid = 0}, \code{cluster\_led = 0000}, \code{total\_pts = 0}. \\ \hline
+2 & Suy luận 4 cụm (\code{acc\_en = 0}) & Điểm (-70,-60), (66,-60), (-64,65), (60,60). & Ra đúng \code{C0..C3} (\code{d2 = 4, 8, 16, 34}), \code{total\_pts = 0}. \\ \hline
+3 & Hòa khoảng cách C0 và C1 & Điểm (-2, -61) trên tâm đã huấn luyện. & \code{dist2\_0 = dist2\_1 = 4.357}, chọn \code{C0} (\code{0001}). \\ \hline
+4 & Hòa khoảng cách C2 và C3 & Tâm đối xứng (-10,0) và (10,0), điểm (0,0). & Khoảng cách đều bằng 100, chọn \code{C2} (\code{0100}). \\ \hline
+5 & Kiểm tra cực biên không tràn & Điểm (-128, -128) với tâm (127, 127). & \code{dist2\_0 = 130.050} khớp 18 bit không tràn. \\ \hline
+6 & Nạp liên tiếp 1 điểm/chu kỳ & Lô 8 điểm (\code{acc\_en = 1}) trong 8 chu kỳ liền nhau. & Đạt thông lượng 1 điểm/clk; \code{cnt0 = 2}, \code{total\_pts = 8}. \\ \hline
+7 & Xóa bộ tích lũy đồng bộ & Phát xung \code{clear\_acc = 1} sau khi nạp lô. & Xóa sạch \code{sum}, \code{cnt}, \code{total\_pts} và LED về 0. \\ \hline
+\end{tabularx}}
 \end{table}
 
-Để kiểm thử thêm các trường hợp biên, 8 điểm đặc biệt được nối vào cuối 120 điểm trên tạo thành tệp dữ liệu 128 điểm trong \code{sw/kmeans\_dataset.h}, gồm bốn góc cực trị $(\pm128,\pm127)$, gốc tọa độ $(0,0)$, hai điểm trùng tâm $C_2, C_3$ ($d^2 = 0$) và điểm hòa chỉ số 124 tại $(-2,-61)$ cách đều $C_0$ và $C_1$ ($d_0^2 = d_1^2 = 4\,357$, chọn $C_0$). Khi chạy mô phỏng cập nhật tâm bằng số nguyên \code{c\_round\_div()} trên toàn bộ 128 điểm này từ \code{INIT\_CENTROIDS}, mô hình Python hội tụ ở vòng lặp thứ 2 về $(-66,-61)$, $(66,-64)$, $(-66,63)$ và $(67,65)$.
-\FloatBarrier
+\subsection{Kiểm thử toàn bộ IP qua giao diện AXI4-Lite bằng AXI VIP}
 
-\subsection{Mô phỏng XSIM cấp lõi RTL (\code{tb\_kmeans\_core.vhd})}
+Sau khi đóng gói khối \code{kmeans\_ip\_0} và nối thử nghiệm với bộ giả lập Master \code{AXI Verification IP} (AXI VIP~\cite{pg267}) trong mô phỏng SystemVerilog \code{kmeans\_ip\_tb.sv}, toàn bộ 5 kênh bắt tay AXI và cơ chế ánh xạ 25 thanh ghi được kiểm chứng tới mốc 3.445 ns như Hình~\ref{fig:xsim_vip}. Toàn bộ giao dịch ghi đọc trả về phản hồi \code{XIL\_AXI\_RESP\_OKAY} với bộ đếm \code{errors = 0}.
 
-Tệp \code{tb\_kmeans\_core.vhd} (viết theo chuẩn VHDL-2008 với chu kỳ xung $10\text{ ns}$ tương ứng $100\text{ MHz}$) tự động kiểm tra bảy tình huống bằng lệnh \code{assert ... severity failure}:
+\hinhanh{xsim_axi_vip_waveform.png}{Mô phỏng kiểm chứng toàn IP qua giao diện AXI4-Lite bằng AXI VIP}{fig:xsim_vip}{0.95\textwidth}
 
-\begin{enumerate}
-\item Đặt \code{rst\_n = '0'}, kiểm tra \code{result\_valid = '0'}, \code{cluster\_led = "0000"} và \code{total\_pts = 0}.
-\item Tắt tích lũy (\code{acc\_en = '0'}), lần lượt đưa bốn điểm $(-70,-60) \rightarrow C_0(d^2=4)$, $(66,-60) \rightarrow C_1(8)$, $(-64,65) \rightarrow C_2(16)$ và $(60,60) \rightarrow C_3(34)$; xác nhận \code{total\_pts} giữ bằng 0 và LED bật đúng \code{0001..1000}.
-\item Đưa điểm hòa $C_0, C_1$ tại $(-2,-61)$, xác nhận \code{dist2\_0 = dist2\_1 = 4357} và lõi chọn \code{cluster\_id = 0}.
-\item Đặt bốn tâm đối xứng và đưa điểm $(0,0)$ với $d_2^2 = d_3^2 = 100 < d_0^2, d_1^2$, xác nhận lõi chọn \code{cluster\_id = 2}.
-\item Kiểm tra tràn 18 bit bằng cách đặt $C_0=(127,127)$, $C_3=(126,126)$ và cấp điểm $(-128,-128)$; giá trị đo được là \code{dist2\_0 = 130050} (không tràn) và cụm thắng là $C_3$ với \code{min\_dist2 = 129032}.
-\item Bật \code{acc\_en = '1'} và cấp liên tục 8 điểm trong 8 xung nhịp liên tiếp; kiểm tra \code{total\_pts = 8} cùng toàn bộ bốn bộ cộng \code{sum\_x/sum\_y/cnt}.
-\item Phát xung 1 chu kỳ \code{clear\_acc = '1'}, xác nhận cờ kết quả, LED và cả 13 thanh ghi tích lũy trở về 0 ở cạnh xung tiếp theo.
-\end{enumerate}
+Các bước kiểm chứng giao thức trong Bảng~\ref{tab:vip} xác nhận đúng hai tính chất thiết yếu của lớp bao AXI: cờ \code{clear\_acc} thực sự chỉ tạo xung xóa 1 chu kỳ rồi tự trở về 0 khi đọc lại thanh ghi \code{CTRL}, đồng thời thanh ghi điều khiển \code{acc\_en = 0} khóa toàn bộ bộ đếm nhưng vẫn cho phép đọc đủ bốn khoảng cách \code{DIST2\_0..3} cho nhu cầu chẩn đoán. Khi chuyển \code{acc\_en = 1} và nạp 8 điểm kiểm chứng qua thanh ghi \code{POINT\_IN}, bốn đèn \code{cluster\_led} chuyển lần lượt theo cụm trúng tuyển và 12 thanh ghi thống kê khớp chính xác giá trị tính tay trước khi xóa sạch lần cuối, kết thúc với dòng \code{KMEANS\_IP\_AXI\_VIP\_ALL\_PASSED}.
 
-Lần chạy XSIM kết thúc với thông báo \code{KMEANS\_CORE\_TB\_ALL\_PASSED} tại mốc \code{406 ns} (dừng ở \code{426 ns}). Dạng sóng ở Hình~\ref{h_xsim_core} cho thấy độ trễ 3 chu kỳ từ lúc \code{point\_valid} lên cao đến khi có kết quả, tín hiệu \code{busy} hạ xuống ngay khi xử lý xong và chuỗi 8 xung nối tiếp nhau ở phần cuối.
+\begin{table}[H]
+\centering
+\caption{Kịch bản kiểm chứng giao thức AXI4-Lite trong kmeans\_ip\_tb.sv}
+\label{tab:vip}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{1.2cm}|M{3.8cm}|M{5.2cm}|Z|}
+\hline
+\dau{Bước} & \dau{Thao tác trên bus AXI} & \dau{Thanh ghi kiểm tra} & \dau{Kết quả quan sát} \\ \hline
+1 & Ghi đọc 4 tâm cụm & Ghi \code{CENTROID0..3} rồi đọc đối chiếu lại. & Khớp 100\% tọa độ \code{int8} 16 bit thấp. \\ \hline
+2 & Chế độ suy luận (\code{acc\_en=0}) & Ghi \code{CTRL = 0x02}, gửi điểm (-70, -60), đọc 4 \code{DIST2}. & \code{CTRL} đọc lại bằng 0; \code{DIST2 = (4, 17960, 14677, 33354)}; \code{TOTAL\_PTS = 0}. \\ \hline
+3 & Chế độ tích lũy 8 điểm & Ghi \code{CTRL = 0x03}, lần lượt nạp 8 điểm và thăm dò \code{busy}. & \code{TOTAL\_PTS = 8}; \code{SUM\_X0 = -196}, \code{SUM\_Y0 = -188}, \code{CNT0..3 = 2}. \\ \hline
+4 & Xóa bộ tích lũy lần cuối & Ghi \code{CTRL = 0x03}, đọc \code{RESULT}, \code{CNT0}, \code{TOTAL\_PTS}. & \code{RESULT[3:2] = 00}, \code{CNT0 = 0}, \code{cluster\_led = 0x0}. \\ \hline
+\end{tabularx}}
+\end{table}
+
+\subsection{Kết quả tổng hợp, triển khai và phân tích kỹ thuật trên FPGA}
+
+Vivado 2022.2 thực hiện tổng hợp và triển khai định tuyến hệ thống hoàn chỉnh lên chíp \code{XC7A35TICSG324-1L} với tổng hợp kết quả hiển thị ở Hình~\ref{fig:summary}. Toàn bộ thiết kế tạo bitstream thành công mà không có bất kỳ lỗi định thời nào trên tổng cộng 8.025 điểm đầu cuối được phân tích.
+
+\hinhanh{vivado_project_summary.png}{Bảng tổng hợp kết quả triển khai hệ thống trên Vivado Project Summary}{fig:summary}{0.92\textwidth}
+
+\subsubsection{Phân bổ tài nguyên phần cứng theo từng khối}
+
+Bảng~\ref{tab:res} tổng hợp chi tiết tài nguyên sau tổng hợp độc lập (OOC) của từng thành phần kết hợp với số liệu sau đặt và định tuyến toàn chip. Toàn hệ thống tiêu thụ 2.890 LUT (13,9\% dung lượng chip) và 2.322 Slice Register (gồm 2.321 Flip-Flop và 1 phần tử \code{AND2B1L} bên trong \code{microblaze\_0}, chiếm 5,58\% thanh ghi chip). Khối \code{lmb\_bram} dùng 32 khối \code{RAMB36E1} tạo bộ nhớ 128 KB (64\% BRAM chip), trong khi không sử dụng bất kỳ khối DSP48E1 nào. Lưu ý tổng số LUT khi cộng từng khối độc lập đạt 3.059 LUT lớn hơn nhẹ so với con số thực 2.890 LUT toàn chip do Vivado thực hiện tối ưu logic xuyên biên giữa các khối khi ghép toàn mạch.
+
+\begin{table}[H]
+\centering
+\caption{Mức sử dụng tài nguyên từng khối và toàn chip sau triển khai trên XC7A35T}
+\label{tab:res}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{3.85cm}|M{1.9cm}|M{2.6cm}|M{2.80cm}|Z|}
+\hline
+\dau{Thành phần / Toàn chip} & \dau{LUT} & \dau{Slice Reg (FF)} & \dau{CARRY4 / BRAM} & \dau{Ghi chú phần cứng} \\ \hline
+\code{kmeans\_ip\_0} & 1.465 & 942 (933 FDRE, 9 FDSE) & 213 CARRY4, 0 BRAM & Lõi 713 FDRE + giao diện AXI 229 FF, 53 MUXF7. \\ \hline
+\code{microblaze\_0} & 1.162 & 954 FF + 1 AND2B1L & Thuộc báo cáo OOC & Bộ xử lý mềm 32 bit không cấu hình FPU. \\ \hline
+\code{axi\_periph/xbar\_0} & 148 & 131 & 0 & Cầu chuyển mạch AXI4-Lite 1 sang 3 ngoại vi. \\ \hline
+\code{axi\_uartlite\_0} & 102 & 110 & 0 & FIFO thu phát và bộ chia tốc độ 115.200 bps. \\ \hline
+\code{mdm\_1} & 94 & 111 & 0 & Giao diện gỡ lỗi JTAG trên bo mạch. \\ \hline
+\code{axi\_gpio\_0} & 44 & 68 & 0 & Đọc 4 nút nhấn \code{BTN0..BTN3}. \\ \hline
+\code{rst\_clk\_wiz\_1\_100M} & 19 & 40 & 0 & Đồng bộ reset mức thấp theo \code{dcm\_locked}. \\ \hline
+\code{lmb\_bram}, \code{cntlr}, \code{v10} & 24 & 18 & 32 RAMB36E1 & Bộ nhớ 128 KB ghép hai kênh \code{ilmb} và \code{dlmb}. \\ \hline
+\code{clk\_wiz\_1} & 1 & 0 & 1 MMCME2\_ADV & Tạo xung 100 MHz từ chân E3; dùng 4 BUFG. \\ \hline
+\textbf{Toàn chip sau định tuyến} & \textbf{2.890 (13,9\%)} & \textbf{2.322 (5,58\%)} & \textbf{251 CARRY4, 32 BRAM} & \textbf{0 DSP48, 12 IOB (6\%), 162 MUXF7.} \\ \hline
+\end{tabularx}}
+\end{table}
+
+Trong bảng thống kê netlist chi tiết của khối \code{kmeans\_ip\_0}, các phần tử logic ánh xạ trực tiếp xuống cấu trúc LUT6, thanh ghi đồng bộ \code{FDRE}/\code{FDSE} và chuỗi nhớ nhanh \code{CARRY4} của dòng Artix-7~\cite{ug474}. Cụ thể, trong số 942 thanh ghi Flip-Flop có đúng 933 phần tử \code{FDRE} xóa về 0 và đúng 9 phần tử \code{FDSE} đặt lên 1 khi \code{S\_AXI\_ARESETN = 0}. Chín thanh ghi \code{FDSE} này gồm \code{acc\_en\_r\_reg} khởi tạo \code{acc\_en = 1}, cờ mở kênh ghi \code{aw\_en\_reg}, 5 bit địa chỉ đọc khởi tạo toàn 1 \code{axi\_araddr\_reg[6:2]} cùng 2 thanh ghi nhân bản vật lý \code{axi\_araddr\_reg[2]\_rep} và \code{axi\_araddr\_reg[3]\_rep} do công cụ tự thêm để giảm tải quạt rẽ chân địa chỉ đọc.
+
+\subsubsection{Đóng định thời tĩnh (STA) và công suất ước tính}
+
+Hình~\ref{fig:timing} và Bảng~\ref{tab:sta} đối chiếu kết quả phân tích định thời tĩnh~\cite{ug906} trước và sau khi tách thêm tầng thanh ghi thứ ba trong lõi \code{kmeans\_core}. Phiên bản 2 tầng ban đầu gặp đường găng kéo dài qua 16 mức logic (11 \code{CARRY4} và 5 LUT) từ \code{dist2\_s1\_reg[1][3]/C} tới \code{sum\_y\_r\_reg[2][30]/D} với tổng trễ $10{,}267\text{ ns}$, khiến độ dư thiết lập \code{WNS} âm $-0{,}580\text{ ns}$ và có tới 102 đường vi phạm trong 7.701 điểm đầu cuối. Khi chuyển sang kiến trúc 3 tầng như đã trình bày ở Chương 3, đường găng mới nằm gọn ở Tầng 1 từ \code{px\_reg\_reg[1]/C} đến \code{dist2\_s1\_reg[0][17]/D} với 13 mức logic (7 \code{CARRY4} và 6 LUT), giảm độ trễ dữ liệu xuống $9{,}930\text{ ns}$ và đạt \code{WNS = +0,010 ns} với 0 đường vi phạm trên toàn bộ 8.025 điểm kiểm tra.
+
+\hinhve{bieudo_timing}{So sánh độ trễ đường găng giữa phương án pipeline 2 tầng và 3 tầng}{fig:timing}
+
+\begin{table}[H]
+\centering
+\caption{Thông số phân tích định thời tĩnh trên thiết kế 2 tầng và 3 tầng ở 100 MHz}
+\label{tab:sta}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{4.3cm}|M{4.8cm}|Z|}
+\hline
+\dau{Thông số định thời} & \dau{Pipeline 2 tầng (Trước sửa)} & \dau{Pipeline 3 tầng (Đóng timing)} \\ \hline
+Độ dư thiết lập (WNS) & $-0{,}580\text{ ns}$ (Âm, vi phạm) & $+0{,}010\text{ ns}$ (Dương, đạt 100 MHz) \\ \hline
+Tổng độ dư âm (TNS) & $-18{,}694\text{ ns}$ & $0{,}000\text{ ns}$ \\ \hline
+Số đường vi phạm / Tổng & $102 / 7.701$ điểm đầu cuối & $0 / 8.025$ điểm đầu cuối \\ \hline
+Độ dư giữ và độ rộng xung & Chưa đóng được setup & WHS = $+0{,}022\text{ ns}$; WPWS = $+3{,}000\text{ ns}$ \\ \hline
+Trễ đường găng và mức logic & $10{,}267\text{ ns}$ (16 mức: 11 CARRY4 + 5 LUT) & $9{,}930\text{ ns}$ (13 mức: 7 CARRY4 + 6 LUT) \\ \hline
+Tỷ lệ Logic / Định tuyến & Vượt quá chu kỳ $10{,}000\text{ ns}$ & Logic $4{,}704\text{ ns}$ (47,37\%), Route $5{,}226\text{ ns}$ (52,63\%) \\ \hline
+Sai lệch và bất định clock & Không đóng được setup & Clock skew $-0{,}047\text{ ns}$; Uncertainty $0{,}074\text{ ns}$ \\ \hline
+Tần số tối đa ước lượng & $\approx 94{,}5\text{ MHz}$ & $100{,}10\text{ MHz}$ \\ \hline
+\end{tabularx}}
+\end{table}
+
+Về mặt năng lượng, báo cáo công suất sau định tuyến ở Hình~\ref{fig:power} cho tổng công suất toàn chíp ước tính $0{,}197\text{ W}$ tại nhiệt độ tiếp giáp $T_j = 25{,}9\,^\circ\text{C}$ và hệ số tản nhiệt hiệu dụng $\theta_{JA} = 4{,}8\,^\circ\text{C/W}$, bao gồm $0{,}135\text{ W}$ công suất động và $0{,}063\text{ W}$ công suất tĩnh. Trong đó phần lớn công suất động thuộc về khối tạo xung MMCM \code{clk\_wiz\_1} ($0{,}106\text{ W}$), còn khối \code{kmeans\_ip\_0} chỉ tiêu thụ $0{,}007\text{ W}$. Cần ghi nhận rõ con số công suất trên mang mức tin cậy \code{Low} do Vivado ước lượng dựa trên tỷ lệ chuyển mạch mặc định chứ chưa nạp tệp chuyển mạch thực tế SAIF từ phần cứng đang chạy tải.
+
+\hinhve{bieudo_congsuat}{Phân bố công suất ước tính giữa các khối trên chip Arty A7-35T}{fig:power}
+
+\subsubsection{Phân tích các cảnh báo DRC và Methodology}
+
+Báo cáo kiểm tra quy tắc sau định tuyến ghi nhận 1 cảnh báo DRC (\code{CFGBVS-1}) và 13 cảnh báo Methodology như liệt kê trong Bảng~\ref{tab:drc}. Cảnh báo \code{CFGBVS-1} nhắc bổ sung cấu hình điện áp ngân hàng chân cấu hình khi thiết kế chưa khai báo thuộc tính \code{CFGBVS} và \code{CONFIG\_VOLTAGE} trong tệp XDC, không làm sai lệch chức năng lõi logic. Tương tự, 2 cảnh báo bên trong khối gỡ lỗi JTAG \code{mdm\_1} và 11 cảnh báo thiếu ràng buộc trễ vào ra \code{TIMING-18} đều nằm trên các đường nút nhấn vật lý, đèn LED hiển thị và chân nối tiếp UART tốc độ chậm 115.200 bps đã có đồng bộ nội tại hoặc chu kỳ quét 10 ms bằng phần mềm.
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp 1 cảnh báo DRC và 13 cảnh báo Methodology sau định tuyến}
+\label{tab:drc}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{2.8cm}|M{1.8cm}|M{4.2cm}|Z|}
+\hline
+\dau{Mã cảnh báo} & \dau{Số lượng} & \dau{Đối tượng liên quan} & \dau{Đánh giá kỹ thuật} \\ \hline
+\code{CFGBVS-1} (DRC) & 1 & Cấu hình điện áp bank FPGA & Nhắc khai báo thuộc tính \code{CFGBVS}/\code{CONFIG\_VOLTAGE}; không ảnh hưởng nạp JTAG. \\ \hline
+\code{LUTAR-1} & 1 & Khối gỡ lỗi \code{mdm\_1} & Mạch reset bất đồng bộ nội bộ của lõi IP chuẩn Xilinx MDM. \\ \hline
+\code{TIMING-9} & 1 & Miền đồng hồ JTAG \code{mdm\_1} & Đường truyền giữa xung nhịp cáp JTAG và miền xung nhịp 100 MHz nội. \\ \hline
+\code{TIMING-18} & 11 & \code{push\_buttons\_4bits[0..3]}, \code{reset}, UART Rx/Tx, LED \code{LD4..LD7} & Các chân I/O tốc độ chậm chưa đặt trễ giả lập \code{set\_input/output\_delay}, hoạt động an toàn ở tốc độ người nhấn và UART 115.200 bps. \\ \hline
+\end{tabularx}}
+\end{table}
+
+\subsection{Kết quả vận hành thực tế trên bo mạch Arty A7-35T}
+
+Tệp thực thi nhúng \code{kmeans\_app.elf} sau biên dịch trên Vitis 2022.2 có kích thước $18.720\text{ byte}$ (gồm vùng mã lệnh \code{.text} $15.292\text{ B}$, vùng dữ liệu khởi tạo \code{.data} $292\text{ B}$ và vùng biến chưa khởi tạo \code{.bss} $3.136\text{ B}$), chỉ chiếm $14{,}3\%$ dung lượng 128 KB bộ nhớ BRAM cục bộ. Khi nạp bitstream và khởi chạy trên Arty A7-35T kết nối cổng nối tiếp \code{COM15} ở cấu hình \code{115200-8-N-1}, Vitis Serial Terminal ghi nhận trọn vẹn cả ba bài kiểm thử khởi động trong Hình~\ref{fig:uart_vitis}.
+
+\hinhanh{uart_vitis_autotest.png}{Nhật ký 3 bài kiểm thử tự động trên Vitis Serial Terminal ở cổng COM15}{fig:uart_vitis}{0.84\textwidth}
+
+Kết quả chạy thật trên mạch cho thấy [Test 1] vượt qua bài kiểm tra đọc ghi thanh ghi tâm. Ở [Test 2], toàn bộ $128/128$ điểm dữ liệu vàng khớp đáp án bao gồm cả điểm hòa $(-2, -61)$ gán về Cụm 0 với \code{dist2 = 4.357}, các thanh ghi tích lũy trả về chuẩn xác gồm Cụm 0 (\code{cnt=32, sum\_x=-2163, sum\_y=-2001}), Cụm 1 (\code{cnt=31, sum\_x=2060, sum\_y=-1990}), Cụm 2 (\code{cnt=33, sum\_x=-2116, sum\_y=2011}) và Cụm 3 (\code{cnt=32, sum\_x=2131, sum\_y=2077}). Ở [Test 3], thuật toán cập nhật tâm trên chip xuất phát từ \code{INIT\_CENTROIDS} hội tụ sạch sau đúng 2 vòng lặp về bốn tâm \code{(-66, -61)}, \code{(66, -64)}, \code{(-66, 63)} và \code{(67, 65)}.
+
+Tiếp theo, kịch bản \code{pc\_uart\_demo.py} được chạy trên máy tính kết nối trực tiếp cổng \code{COM15} để gửi tự động 6 tọa độ kiểm tra và so khớp kết quả phần cứng trả về với đáp án tham chiếu Python như ở Hình~\ref{fig:uart_pc}. Số liệu đối chiếu chi tiết trong Bảng~\ref{tab:uart6} cho thấy cả 6/6 điểm (từ điểm sát tâm tới hai điểm cực trị biên \code{int8}) đều cho cùng chỉ số cụm và cùng giá trị bình phương khoảng cách.
+
+\hinhanh{uart_pc_python_demo.png}{Kết quả đối chiếu giữa kịch bản Python pc\_uart\_demo.py và FPGA qua UART}{fig:uart_pc}{0.90\textwidth}
+
+\begin{table}[H]
+\centering
+\caption{Kết quả đối chiếu thực tế 6 điểm mẫu giữa Python và bo mạch qua COM15}
+\label{tab:uart6}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{2.6cm}|M{2.4cm}|M{2.4cm}|M{2.2cm}|Z|}
+\hline
+\dau{Tọa độ gửi (x, y)} & \dau{Đáp án Python} & \dau{Phản hồi FPGA} & \dau{Đèn LED sáng} & \dau{Trạng thái kiểm chứng} \\ \hline
+\code{(-70, -60)} & Cụm 0, d2 = 4 & Cụm 0, d2 = 4 & \code{LD4} sáng & Khớp tuyệt đối sát tâm C0. \\ \hline
+\code{(70, -55)} & Cụm 1, d2 = 85 & Cụm 1, d2 = 85 & \code{LD5} sáng & Khớp tuyệt đối trong vùng C1. \\ \hline
+\code{(-60, 65)} & Cụm 2, d2 = 32 & Cụm 2, d2 = 32 & \code{LD6} sáng & Khớp tuyệt đối trong vùng C2. \\ \hline
+\code{(65, 65)} & Cụm 3, d2 = 4 & Cụm 3, d2 = 4 & \code{LD7} sáng & Khớp tuyệt đối sát tâm C3. \\ \hline
+\code{(-128, -128)} & Cụm 0, d2 = 8224 & Cụm 0, d2 = 8224 & \code{LD4} sáng & Kiểm chứng biên âm cực trị. \\ \hline
+\code{(127, 127)} & Cụm 3, d2 = 7940 & Cụm 3, d2 = 7940 & \code{LD7} sáng & Kiểm chứng biên dương cực trị. \\ \hline
+\end{tabularx}}
+\end{table}
+
+Bên cạnh tương tác qua UART, nút nhấn \code{BTN1} trên bo mạch Arty A7-35T cho phép chuyển tuần tự năm tọa độ mẫu để quan sát trạng thái trực quan trên bốn đèn đơn từ \code{LD4} đến \code{LD7}. Hình~\ref{fig:kit_leds} ghi lại bốn trạng thái phát sáng phân biệt tương ứng với bốn cụm đầu ra ngoài phần cứng thực.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.94\linewidth]{hinh/xsim_core_waveform.png}
-\caption{Dạng sóng mô phỏng XSIM kiểm chứng bảy kịch bản của lõi \code{kmeans\_core.vhd} (kết thúc ở 406\,ns)}
-\label{h_xsim_core}
+\begin{subfigure}[b]{0.47\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{hinh/kit_c0_ld4.jpg}
+  \caption{Cụm 0: Đèn LD4 sáng}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.47\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{hinh/kit_c1_ld5.jpg}
+  \caption{Cụm 1: Đèn LD5 sáng}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[b]{0.47\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{hinh/kit_c2_ld6.jpg}
+  \caption{Cụm 2: Đèn LD6 sáng}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.47\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{hinh/kit_c3_ld7.jpg}
+  \caption{Cụm 3: Đèn LD7 sáng}
+\end{subfigure}
+\caption{Kiểm chứng hiển thị cụm tương ứng trên bốn đèn LED LD4 đến LD7 của bo mạch Arty A7-35T}
+\label{fig:kit_leds}
 \end{figure}
-\FloatBarrier
 
-\subsection{Kiểm chứng giao tiếp bus bằng AXI Verification IP (\code{kmeans\_ip\_tb.sv})}
+\subsection{Tổng hợp đối chiếu kết quả kiểm chứng}
 
-Để kiểm tra phần đóng gói AXI4-Lite và bộ giải mã 25 thanh ghi trước khi đưa vào SoC, em dựng testbench SystemVerilog dùng khối \textbf{Xilinx AXI Verification IP (AXI VIP)} làm Master~\cite{pg267} truy cập khối IP tại địa chỉ nền \code{0xC000\_0000}:
+Bảng~\ref{tab:summary_verify} tổng hợp lại toàn bộ tiêu chí kiểm chứng ban đầu đặt ra ở Chương 1 và đối chiếu với các bằng chứng thu thập thực tế từ mô hình toán học Python, hai mức mô phỏng XSim, báo cáo định tuyến Vivado và nhật ký chạy trên bo mạch Arty A7-35T. Mọi mục tiêu cốt lõi đều đã được kiểm tra và đạt tiêu chuẩn vận hành ổn định.
 
-\begin{itemize}
-\item Ghi bốn tâm \code{TRAINED\_CENTROIDS} vào \code{0x00..0x0C} bằng lệnh \code{AXI4LITE\_WRITE\_BURST} rồi đọc kiểm tra lại, xác nhận \code{errors = 0}.
-\item Ghi \code{0x0000\_0002} vào \code{CTRL} (\code{clear\_acc = 1, acc\_en = 0}) và đọc lại ngay để xác nhận bit \code{clear\_acc} tự xóa về \code{0x0000\_0000}; gửi điểm $(-70,-60)$ thu được \code{cluster\_led = 0x1}, \code{MIN\_DIST2 = 4}, bốn thanh ghi \code{DIST2\_0..3} khớp với kết quả tính tay $(4; 17\,960; 14\,677; 33\,354)$ và \code{TOTAL\_PTS = 0}.
-\item Ghi \code{CTRL = 0x3}, gửi 8 điểm (có điểm góc $(-128,-128)$ với $d^2=8224$) kèm đọc thăm dò cờ \code{busy}; đọc lại 13 thanh ghi tích lũy ở \code{0x20..0x50} đạt \code{TOTAL\_PTS = 8}, \code{SUM\_X0 = -196}, \code{SUM\_Y0 = -188} và \code{CNT0..3 = 2}.
-\end{itemize}
-
-Trên Hình~\ref{h_xsim_axi_vip}, giao dịch bus đều nhận phản hồi \code{XIL\_AXI\_RESP\_OKAY}, biến đếm \code{errors = 00000000}, tín hiệu \code{cluster\_led} chuyển lần lượt \code{0 -> 1 -> 2 -> 4 -> 8 -> 0} và cửa sổ Tcl Console in thông báo \code{KMEANS\_IP\_AXI\_VIP\_ALL\_PASSED} tại \code{3.445\,ns}.
-
-\begin{figure}[H]
+\begin{table}[H]
 \centering
-\includegraphics[width=0.94\linewidth]{hinh/xsim_axi_vip_waveform.png}
-\caption{Dạng sóng mô phỏng giao tiếp AXI4-Lite với AXI VIP (\code{errors = 0} tại 3.445\,ns)}
-\label{h_xsim_axi_vip}
-\end{figure}
-\FloatBarrier
+\caption{Đối chiếu yêu cầu thiết kế ban đầu với kết quả kiểm chứng thực tế}
+\label{tab:summary_verify}
+{\tablefont
+\begin{tabularx}{\textwidth}{|M{3.2cm}|M{5.6cm}|Z|}
+\hline
+\dau{Nội dung kiểm chứng} & \dau{Kết quả quan sát thực tế} & \dau{Bằng chứng trong báo cáo} \\ \hline
+Tập mẫu và làm tròn int8 & Giữ 120/120 nhãn gốc; sinh 128 điểm vàng có điểm hòa và điểm biên. & Hình~\ref{fig:py_clusters} và Bảng~\ref{tab:dataset}. \\ \hline
+Lõi VHDL đường ống 3 tầng & Độ trễ 3 chu kỳ, nạp 1 điểm/chu kỳ, xử lý đúng hòa C0 và xóa đồng bộ. & Hình~\ref{fig:xsim_core} và Bảng~\ref{tab:tbcore}. \\ \hline
+Giao tiếp AXI4-Lite & Vượt qua toàn bộ phép thử ghi đọc 25 thanh ghi qua AXI VIP với 0 lỗi. & Hình~\ref{fig:xsim_vip} và Bảng~\ref{tab:vip}. \\ \hline
+Triển khai trên Arty A7 & Dùng 2.890 LUT, 2.322 Slice Reg, \code{WNS = +0,010 ns} ở 100 MHz, 0 lỗi timing. & Hình~\ref{fig:summary}, Hình~\ref{fig:timing}, Bảng~\ref{tab:res} và Bảng~\ref{tab:sta}. \\ \hline
+Thực nghiệm UART và LED & Khớp 128/128 điểm vàng, hội tụ sau 2 vòng, 6/6 điểm PC khớp, sáng đúng \code{LD4..LD7}. & Hình~\ref{fig:uart_vitis}, Hình~\ref{fig:uart_pc}, Hình~\ref{fig:kit_leds} và Bảng~\ref{tab:uart6}. \\ \hline
+\end{tabularx}}
+\end{table}

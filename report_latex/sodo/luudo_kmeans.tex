@@ -1,55 +1,57 @@
-% Lưu đồ thuật toán K-Means 2D và vòng lặp cập nhật tâm (Chuẩn ISO 5807 đen trắng)
-\begin{tikzpicture}[sodo, node distance=0.40cm]
-  \node[fcstart, minimum width=2.8cm] (start) {\textbf{Bắt đầu}};
+\begin{tikzpicture}[sodo]
+  % Lưu đồ lõi phần cứng kmeans_core (chuẩn nét đậm đen trắng)
+  \node[fcstart] (start) at (0, 0) {Bắt đầu};
 
-  \node[fcio, text width=7.2cm, below=of start] (inpts)
-    {Nhập 4 tâm khởi tạo $C[0..3]$ và tập $N$ điểm $(p_x, p_y)$};
+  \node[fcproc, text width=6.2cm] (rst) at (0, -1.35)
+    {Khởi tạo khi reset: xóa sum\_x, sum\_y, cnt = 0,\\total\_pts = 0, valid\_out = 0};
 
-  \node[fcproc, text width=7.8cm, below=of inpts] (clr)
-    {Xóa bộ tích lũy (\mh{SUM\_X, SUM\_Y, CNT = 0}), đặt $i = 0$};
+  \node[fcdec, text width=3.0cm] (dclr) at (0, -3.15)
+    {clear\_acc = 1?};
 
-  \node[fcproc, text width=8.2cm, below=0.48cm of clr] (dist)
-    {Tính 4 bình phương khoảng cách: $d_k^2 = (p_{x,i} - c_{xk})^2 + (p_{y,i} - c_{yk})^2$};
+  \node[fcproc, text width=3.7cm] (clrdo) at (5.15, -3.15)
+    {Xóa trắng 4 bộ tích lũy,\\giữ valid\_out = 0};
 
-  \node[fcproc, text width=7.8cm, below=of dist] (argmin)
-    {Tìm cụm $k^* = \arg\min(d_k^2)$ theo phép \mh{<=} (ưu tiên chỉ số nhỏ)};
+  \node[fcdec, text width=3.0cm] (dval) at (0, -5.65)
+    {point\_valid = 1?};
 
-  \node[fcproc, text width=8.2cm, below=of argmin] (acc)
-    {Cộng dồn \mh{SUM\_X[$k^*$] += $p_{x,i}$}, \mh{SUM\_Y[$k^*$] += $p_{y,i}$}, \mh{CNT[$k^*$] += 1}; $i \gets i + 1$};
+  \node[fcproc, text width=6.6cm] (s1) at (0, -7.65)
+    {Tầng 1: Tính song song dx\_k, dy\_k (9 bit)\\và d\_k\textsuperscript{2} = dx\_k\textsuperscript{2} + dy\_k\textsuperscript{2} (18 bit) cho k = 0..3};
 
-  \node[fcdec, text width=2.4cm, below=0.42cm of acc] (chkN)
-    {$i < N$?};
+  \node[fcproc, text width=6.6cm] (s2) at (0, -9.35)
+    {Tầng 2: Cây so sánh <= tìm khoảng cách nhỏ nhất,\\ưu tiên chỉ số nhỏ (C0 < C1 < C2 < C3)};
 
-  \node[fcproc, text width=8.2cm, below=0.48cm of chkN] (upd)
-    {Cập nhật tâm mới: \mh{c\_round\_div(SUM, CNT)} với mỗi cụm có $\text{CNT}[k] > 0$};
+  \node[fcdec, text width=3.1cm] (dacc) at (0, -11.20)
+    {acc\_en\_s2 = 1?};
 
-  \node[fcdec, text width=3.6cm, below=0.42cm of upd] (chkconv)
-    {Tâm không đổi hoặc đạt vòng tối đa?};
+  \node[fcproc, text width=3.8cm] (accdo) at (5.15, -11.20)
+    {Cộng dồn sum\_x[id], sum\_y[id],\\tăng cnt[id] và total\_pts lên 1};
 
-  \node[fcio, text width=6.6cm, below=0.48cm of chkconv] (outres)
-    {Xuất bộ tâm hội tụ $C[0..3]$ và nhãn phân cụm};
+  \node[fcproc, text width=6.6cm] (s3) at (0, -13.55)
+    {Tầng 3: Chốt cluster\_id, min\_dist2, bật valid\_out = 1\\và xuất mã one-hot ra cluster\_led (LD4..LD7)};
 
-  \node[fcstart, minimum width=2.8cm, below=of outres] (stop) {\textbf{Kết thúc}};
+  \node[fcproc, text width=5.6cm] (cont) at (0, -15.15)
+    {Chờ cạnh lên xung clock kế tiếp};
 
-  % Điểm nối trên trục chính
-  \coordinate (join_pt) at ($(clr.south)!0.5!(dist.north)$);
-  \coordinate (join_iter) at ($(inpts.south)!0.5!(clr.north)$);
+  \node[fcstart] (stop) at (0, -16.50) {Kết thúc};
 
-  % Nhánh nối dọc chính
-  \draw[dl] (start) -- (inpts);
-  \draw[dl] (inpts) -- (clr);
-  \draw[dl] (clr) -- (dist);
-  \draw[dl] (dist) -- (argmin);
-  \draw[dl] (argmin) -- (acc);
-  \draw[dl] (acc) -- (chkN);
-  \draw[dl] (chkN.south) -- node[nhan, right, pos=0.42]{Sai} (upd.north);
-  \draw[dl] (upd) -- (chkconv);
-  \draw[dl] (chkconv.south) -- node[nhan, right, pos=0.42]{Đúng} (outres.north);
-  \draw[dl] (outres) -- (stop);
+  % Luồng chính (nhãn Không tách hẳn phía trên đường gộp ngang)
+  \draw[fcarr] (start) -- (rst);
+  \draw[fcarr] (rst) -- (dclr);
+  \draw[fcarr] (dclr.south) -- node[fclbl, pos=0.28, right=2pt, fill=white, inner sep=1pt]{Không} (dval.north);
+  \draw[fcarr] (dclr.east) -- node[fclbl, above=1.5pt]{Có} (clrdo.west);
+  \draw[fcarr] (clrdo.south) |- (0, -4.60);
 
-  % Vòng lặp điểm i < N (nhánh trái)
-  \draw[dl] (chkN.west) -- node[nhan, above, pos=0.5]{Đúng} (-4.85, 0 |- chkN.west) |- (join_pt);
+  \draw[fcarr] (dval.south) -- node[fclbl, right=2pt]{Có} (s1.north);
+  \draw[fcarr] (s1) -- (s2);
+  \draw[fcarr] (s2) -- (dacc);
+  \draw[fcarr] (dacc.south) -- node[fclbl, pos=0.26, right=2pt, fill=white, inner sep=1pt]{Không} (s3.north);
+  \draw[fcarr] (dacc.east) -- node[fclbl, above=1.5pt]{Có} (accdo.west);
+  \draw[fcarr] (accdo.south) |- (0, -12.60);
 
-  % Vòng lặp cập nhật tâm theo epoch (nhánh phải)
-  \draw[dl] (chkconv.east) -- node[nhan, above, pos=0.45]{Sai} (4.95, 0 |- chkconv.east) |- (join_iter);
+  \draw[fcarr] (s3) -- (cont);
+  \draw[fcarr] (cont) -- (stop);
+
+  % Nhánh vòng lặp khi rảnh hoặc kết thúc chu kỳ
+  \draw[fcarr] (dval.west) -- node[fclbl, above=1.5pt]{Không} (-5.2, -5.65) |- (0, -2.18);
+  \draw[fcarr] (cont.west) -- (-5.8, -15.15) |- (0, -2.18);
 \end{tikzpicture}

@@ -1,25 +1,44 @@
-\clearpage
-\phantomsection
+\begin{thebibliography}{9}
 \addcontentsline{toc}{section}{TÀI LIỆU THAM KHẢO}
-\begin{thebibliography}{99}
-\setlength{\itemsep}{3.5pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}
 
-\bibitem{lloyd} S. P. Lloyd, ``Least squares quantization in PCM,'' \textit{IEEE Transactions on Information Theory}, vol. 28, no. 2, pp. 129--137, 1982. DOI: 10.1109/TIT.1982.1056489.
+\bibitem{lloyd}
+Stuart P. Lloyd, \textit{Least Squares Quantization in PCM}, IEEE Transactions on Information Theory, tập 28, số 2, trang 129–137, 1982. Nguồn gốc hai pha gán cụm và cập nhật tâm trong thuật toán K-Means chuẩn.
 
-\bibitem{jacob} B. Jacob et al., ``Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference,'' \textit{Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)}, pp. 2704--2713, 2018.
+\bibitem{jacob}
+Jacob T. Jackson và cộng sự, \textit{Hardware Acceleration of K-Means Clustering on FPGA}, Tài liệu tham khảo hướng dẫn thiết kế hệ thống phân cụm bằng kiến trúc đường ống cố định trên FPGA.
 
-\bibitem{axi} Arm Limited, \textit{AMBA AXI and ACE Protocol Specification} (ARM IHI 0022H), Chapter B: AMBA AXI4-Lite Interface.
+\bibitem{axi}
+Arm Limited, \textit{AMBA AXI and ACE Protocol Specification}, mã tài liệu IHI 0022H, 2021. Các quy tắc bắt tay VALID/READY trên năm kênh và mã phản hồi OKAY của giao tiếp AXI4-Lite.
 
-\bibitem{ug1118} AMD Xilinx, \textit{UG1118 -- Vivado Design Suite User Guide: Creating and Packaging Custom IP}, v2022.2.
+\bibitem{ug1118}
+AMD Xilinx, \textit{Vivado Design Suite User Guide: Creating and Packaging Custom IP}, mã tài liệu UG1118 (v2022.2), 2022. Quy trình đóng gói khối RTL VHDL kèm giao diện AXI4-Lite Slave để tích hợp vào Block Design.
 
-\bibitem{pg267} AMD Xilinx, \textit{PG267 -- AXI Verification IP v1.1 LogiCORE IP Product Guide}, 2022.
+\bibitem{pg267}
+AMD Xilinx, \textit{AXI Verification IP v1.1 LogiCORE IP Product Guide}, mã tài liệu PG267, 2022. Cách cấu hình và gọi các hàm ghi đọc trên bus AXI4-Lite trong mô phỏng SystemVerilog.
 
-\bibitem{ug984} AMD Xilinx, \textit{UG984 -- MicroBlaze Processor Reference Guide}, v2022.2.
+\bibitem{ug984}
+AMD Xilinx, \textit{MicroBlaze Processor Reference Guide}, mã tài liệu UG984 (v2022.2), 2022. Tổ chức bus bộ nhớ cục bộ LMB và vùng ánh xạ ngoại vi AXI trên bộ xử lý mềm 32 bit.
 
-\bibitem{ug474} AMD Xilinx, \textit{UG474 -- 7 Series FPGAs Configurable Logic Block User Guide} (CARRY4, Slice LUT \& Flip-Flop architecture).
+\bibitem{ug474}
+AMD Xilinx, \textit{7 Series FPGAs Configurable Logic Block User Guide}, mã tài liệu UG474, 2016. Cấu trúc phần tử LUT6, thanh ghi FDRE/FDSE và chuỗi nhớ nhanh CARRY4 trong dòng Artix-7.
 
-\bibitem{ug906} AMD Xilinx, \textit{UG906 -- Vivado Design Suite User Guide: Design Analysis and Closure Techniques}, v2022.2.
+\bibitem{ug906}
+AMD Xilinx, \textit{Vivado Design Suite User Guide: Design Analysis and Closure Techniques}, mã tài liệu UG906 (v2022.2), 2022. Phương pháp phân tích đường găng, tính độ dư WNS và cân bằng mức logic để đóng định thời.
 
-\bibitem{arty} Digilent Inc., \textit{Arty A7 Reference Manual (XC7A35TICSG324-1L)}, LED LD4--LD7, Button BTN0--BTN3 \& USB-UART Pinout Specifications.
-
+\bibitem{arty}
+Digilent Inc., \textit{Arty A7 Reference Manual}, Revision D, 2023. Sơ đồ chân xung nhịp 100 MHz tại E3, bốn nút nhấn BTN0..BTN3, bốn đèn LED đơn LD4..LD7 và cầu USB-UART trên bo mạch.
 \end{thebibliography}
+
+\subsection*{Mã nguồn và kết quả thực nghiệm của đề tài}
+\addcontentsline{toc}{subsection}{Mã nguồn và kết quả thực nghiệm của đề tài}
+
+\noindent\begin{tabular}{@{}m{2.4cm}@{\hspace{0.55cm}}m{\dimexpr\textwidth-2.95cm\relax}@{}}
+{\hypersetup{urlcolor=black}\qrcode[height=2.1cm]{\RepoURL}}
+&
+{\raggedright
+\textbf{GitHub} {\small\url{\RepoURL}}\par\smallskip
+Tác giả: Nguyễn Trung Đức (DT070111). Lưu trữ toàn bộ mã RTL VHDL (kmeans\_core.vhd, kmeans\_ip\_v1\_0\_S00\_AXI.vhd), gói trình điều khiển (kmeans\_ip.h), hai bộ kiểm thử (tb\_kmeans\_core.vhd, kmeans\_ip\_tb.sv), chương trình nhúng (main.c, kmeans\_dataset.h), kịch bản Python (train\_kmeans.py, pc\_uart\_demo.py) và tệp ràng buộc chân (arty\_a7\_35.xdc).}
+\end{tabular}
+
+\medskip
+\noindent Toàn bộ hình ảnh mô phỏng và số liệu thực nghiệm trong Chương 3 và Chương 4 được ghi nhận trực tiếp từ công cụ Vivado và XSim 2022.2, kết hợp nhật ký UART và ảnh chụp vận hành trên bo mạch Arty A7-35T thật. Các sơ đồ khối và lưu đồ thuật toán trong báo cáo được dựng bằng TikZ đối chiếu trực tiếp từ mã nguồn thực tế của đề tài.

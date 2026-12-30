@@ -1,38 +1,38 @@
 \begin{tikzpicture}[sodo]
   % Vùng ngoài cùng: kmeans_ip_v1_0
-  \draw[vung, line width=1.0pt] (-5.45,-2.65) rectangle (5.45,2.7);
-  \node[tdv, anchor=north west] at (-5.3,2.55) {\mh{kmeans\_ip\_v1\_0} (Top Wrapper, \mh{ADDR\_WIDTH = 7})};
+  \draw[vung, line width=1.0pt] (-5.10,-2.65) rectangle (5.10,2.7);
+  \node[tdv, anchor=north west] at (-4.95,2.55) {kmeans\_ip\_v1\_0 (Top Wrapper, ADDR\_WIDTH = 7)};
 
   % Khối AXI4-Lite Slave bên trái
-  \node[khoi, text width=4.05cm, minimum height=3.8cm] (axi) at (-3.22,-0.25)
-    {\textbf{\mh{kmeans\_ip\_v1\_0\_S00\_AXI}}\\[4pt]
+  \node[khoi, text width=3.95cm, minimum height=3.8cm] (axi) at (-2.95,-0.25)
+    {\textbf{kmeans\_ip\_v1\_0\_S00\_AXI}\\[4pt]
      {\coNhan
-     -- Giải mã 5 bit (\mh{awaddr[6:2]})\\
-     -- \mh{slv\_reg0..3} (4 tâm \mh{int8})\\
-     -- \mh{slv\_reg\_pt}, \mh{px\_reg}, \mh{py\_reg}\\
-     -- \mh{acc\_en\_r} \& xung W1P 1 clk\\
-     -- Bộ ghép kênh đọc 25 reg}};
+     Giải mã 5 bit (awaddr[6:2])\\
+     slv\_reg0..3 (4 tâm int8)\\
+     slv\_reg\_pt, px\_reg, py\_reg\\
+     acc\_en\_r và xung W1P 1 clk\\
+     Bộ ghép kênh đọc 25 thanh ghi}};
 
   % Khối lõi tính toán bên phải
-  \node[chinh, text width=3.95cm, minimum height=3.8cm] (core) at (3.22,-0.25)
-    {\textbf{\mh{kmeans\_core} (Lõi RTL)}\\[4pt]
+  \node[chinh, text width=3.90cm, minimum height=3.8cm] (core) at (2.95,-0.25)
+    {\textbf{kmeans\_core (Lõi RTL)}\\[4pt]
      {\coNhan
-     -- Pipeline 3 tầng (độ trễ 3 clk)\\
-     -- 4 kênh \mh{dx, dy} (9b) $\rightarrow$ \mh{dist2} (18b)\\
-     -- Cây \mh{<=} ưu tiên $C_0<C_1<C_2<C_3$\\
-     -- 4 bộ tích lũy 32 bit (\mh{sum, cnt})\\
-     -- Giải mã \mh{cluster\_led[3:0]}}};
+     Pipeline 3 tầng (độ trễ 3 clk)\\
+     4 kênh dx, dy (9b) -> dist2 (18b)\\
+     Cây <= ưu tiên C0 < C1 < C2 < C3\\
+     4 bộ tích lũy 32 bit (sum, cnt)\\
+     Giải mã cluster\_led[3:0]}};
 
-  % Đường nối nội bộ và cổng ngoài gọn trong \textwidth
-  \draw[dl, line width=1.0pt] (-7.70,-0.25) -- (axi.west);
-  \node[nhan, above] at (-6.62,-0.20) {\mh{S00\_AXI}};
-  \node[nhan, below] at (-6.62,-0.30) {\mh{ACLK, ARESETN}};
+  % Đường nối nội bộ và cổng ngoài thoáng gọn
+  \draw[dl, line width=1.0pt] (-7.55,-0.25) -- (axi.west);
+  \node[nhan, above=1.5pt] at (-6.35,-0.25) {S00\_AXI};
+  \node[nhan, below=1.5pt] at (-6.35,-0.25) {ACLK, ARESETN};
 
-  \draw[dl] ([yshift=1.05cm]axi.east) -- node[nhan, above]{\mh{cx..cy}} ([yshift=1.05cm]core.west);
-  \draw[dk] ([yshift=0.20cm]axi.east) -- node[nhan, above]{\mh{valid, clr}} ([yshift=0.20cm]core.west);
-  \draw[dl] ([yshift=-0.85cm]core.west) -- node[nhan, below]{\mh{cid, d2, sum}} ([yshift=-0.85cm]axi.east);
+  \draw[dl] ([yshift=1.05cm]axi.east) -- node[nhan, above]{cx..cy} ([yshift=1.05cm]core.west);
+  \draw[dk] ([yshift=0.20cm]axi.east) -- node[nhan, above]{valid, clr} ([yshift=0.20cm]core.west);
+  \draw[dl] ([yshift=-0.85cm]core.west) -- node[nhan, below]{cid, d2, sum} ([yshift=-0.85cm]axi.east);
 
-  \draw[dl, line width=1.0pt] (core.east) -- (7.70,-0.25);
-  \node[nhan, above] at (6.62,-0.20) {\mh{cluster\_led}};
-  \node[nhan, below] at (6.62,-0.30) {\mh{LD4..LD7}};
+  \draw[dl, line width=1.0pt] (core.east) -- (7.55,-0.25);
+  \node[nhan, above=1.5pt] at (6.35,-0.25) {cluster\_led};
+  \node[nhan, below=1.5pt] at (6.35,-0.25) {LD4..LD7};
 \end{tikzpicture}

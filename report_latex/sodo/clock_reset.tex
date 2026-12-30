@@ -1,38 +1,38 @@
 \begin{tikzpicture}[sodo]
   % Cổng ngoài trái
-  \node[khoi, text width=2.2cm, minimum height=1.1cm] (osc) at (-6.0, 1.2)
-    {\textbf{\mh{sys\_clock}}\\{\coNhan 100,000\,MHz\\ (chân E3)}};
-  \node[khoi, text width=2.2cm, minimum height=1.1cm] (btn) at (-6.0,-1.1)
-    {\textbf{\mh{reset}}\\{\coNhan Nút nhấn bo mạch\\ (Tích cực thấp)}};
+  \node[khoi, text width=2.2cm, minimum height=1.1cm] (osc) at (-5.6, 1.2)
+    {\textbf{sys\_clock}\\{\coNhan 100,000 MHz\\ (chân E3)}};
+  \node[khoi, text width=2.2cm, minimum height=1.1cm] (btn) at (-5.6,-1.1)
+    {\textbf{reset}\\{\coNhan Nút nhấn bo mạch\\ (Tích cực thấp)}};
 
   % clk_wiz_1
-  \node[chinh, text width=3.1cm, minimum height=2.25cm] (mmcm) at (-2.2, 0.5)
-    {\textbf{\mh{clk\_wiz\_1}}\\{\coNhan MMCM 100\,MHz\\[2pt] \mh{RESET\_TYPE:}\\ \mh{ACTIVE\_LOW}\\ (\mh{resetn})}};
+  \node[chinh, text width=3.1cm, minimum height=2.25cm] (mmcm) at (-2.0, 0.5)
+    {\textbf{clk\_wiz\_1}\\{\coNhan MMCM 100 MHz\\[2pt] RESET\_TYPE:\\ ACTIVE\_LOW\\ (resetn)}};
 
   % Processor System Reset
-  \node[khoi, text width=3.45cm, minimum height=2.05cm] (psr) at (-2.2,-2.2)
-    {\textbf{\mh{rst\_clk\_wiz\_1\_100M}}\\{\coNhan \mh{C\_EXT\_RESET\_HIGH=0}\\ (0 cell đảo \mh{reset\_inv})\\ Đồng bộ hóa \mh{dcm\_locked}}};
+  \node[khoi, text width=3.45cm, minimum height=2.05cm] (psr) at (-2.0,-2.2)
+    {\textbf{rst\_clk\_wiz\_1\_100M}\\{\coNhan C\_EXT\_RESET\_HIGH=0\\ (0 cell đảo reset\_inv)\\ Đồng bộ hóa dcm\_locked}};
 
   % Khối đích bên phải
-  \node[khoi, text width=3.8cm, minimum height=1.05cm] (mb) at (4.8, 1.35)
-    {\textbf{\mh{microblaze\_0} \& BRAM}\\{\coNhan \mh{Clk=100 MHz}, \mh{mb\_reset}}};
-  \node[khoi, text width=3.8cm, minimum height=1.05cm] (axi) at (4.8,-0.15)
-    {\textbf{\mh{axi\_periph}, UART, GPIO}\\{\coNhan \mh{ACLK=100 MHz}, \mh{ARESETN}}};
-  \node[chinh, text width=3.8cm, minimum height=1.05cm] (km) at (4.8,-1.65)
-    {\textbf{\mh{kmeans\_ip\_0} (\mh{0x44A0\_0000})}\\{\coNhan \mh{s00\_axi\_aclk/aresetn}}};
+  \node[khoi, text width=3.8cm, minimum height=1.05cm] (mb) at (4.6, 1.35)
+    {\textbf{microblaze\_0 \& BRAM}\\{\coNhan Clk=100 MHz, mb\_reset}};
+  \node[khoi, text width=3.8cm, minimum height=1.05cm] (axi) at (4.6,-0.15)
+    {\textbf{axi\_periph, UART, GPIO}\\{\coNhan ACLK=100 MHz, ARESETN}};
+  \node[chinh, text width=3.8cm, minimum height=1.05cm] (km) at (4.6,-1.65)
+    {\textbf{kmeans\_ip\_0 (0x44A0\_0000)}\\{\coNhan s00\_axi\_aclk/aresetn}};
 
   \draw[dl] (osc.east) -- (osc.east -| mmcm.west);
   \draw[dk] (btn.east) -- ++(0.45,0) coordinate (rst_split) |- ([yshift=-0.3cm]mmcm.west);
   \draw[dk] (rst_split) |- (psr.west);
-  \draw[dk] (mmcm.south) -- node[nhan,right]{\mh{locked}} (psr.north);
+  \draw[dk] (mmcm.south) -- node[nhan,right]{locked} (psr.north);
 
-  \draw[dl] ([yshift=0.35cm]mmcm.east) -- ++(1.15,0) coordinate (clkbus) |- ([yshift=0.2cm]mb.west);
+  \draw[dl] ([yshift=0.35cm]mmcm.east) -- ++(1.10,0) coordinate (clkbus) |- ([yshift=0.2cm]mb.west);
   \draw[dl] (clkbus) |- ([yshift=0.2cm]axi.west);
   \draw[dl] (clkbus) |- ([yshift=0.2cm]km.west);
-  \node[nhan, above] at (0.95, 1.68) {\mh{clk\_out1 (100 MHz)}};
+  \node[nhan, above] at (1.0, 1.68) {clk\_out1 (100 MHz)};
 
-  \draw[dk] (psr.east) -- ++(1.5,0) coordinate (rstbus) |- ([yshift=-0.22cm]mb.west);
+  \draw[dk] (psr.east) -- ++(1.40,0) coordinate (rstbus) |- ([yshift=-0.22cm]mb.west);
   \draw[dk] (rstbus) |- ([yshift=-0.22cm]axi.west);
   \draw[dk] (rstbus) |- ([yshift=-0.22cm]km.west);
-  \node[nhan, below] at (2.15,-2.34) {\mh{peripheral\_aresetn} / \mh{mb\_reset}};
+  \node[nhan, below] at (2.0,-2.34) {peripheral\_aresetn / mb\_reset};
 \end{tikzpicture}

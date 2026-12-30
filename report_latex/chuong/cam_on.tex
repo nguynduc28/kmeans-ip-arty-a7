@@ -1,15 +1,11 @@
 \section*{LỜI CẢM ƠN}
 \addcontentsline{toc}{section}{LỜI CẢM ƠN}
 
-Trong quá trình thực hiện đề tài học phần \textbf{Thiết kế hệ thống nhúng} về thiết kế khối IP phân cụm K-Means 2D (\code{kmeans\_ip}) trên FPGA Arty A7-35T, em có dịp thực hành xuyên suốt từ bước mô phỏng thuật toán bằng Python, viết mã VHDL, đóng gói khối IP giao tiếp AXI4-Lite đến chạy thử nghiệm trên bo mạch cùng bộ xử lý mềm MicroBlaze.
+Em xin chân thành cảm ơn Cô ThS. Nguyễn Thanh Ngọc, giảng viên Khoa Điện tử – Vi mạch, Học viện Kỹ thuật Mật mã, đã tận tình hướng dẫn và góp ý để em hoàn thành đề tài trong học phần Thiết kế hệ thống nhúng.
 
-Em xin gửi lời cảm ơn tới \textbf{ThS. Nguyễn Thanh Ngọc}, giảng viên hướng dẫn bộ môn Thiết kế hệ thống nhúng tại Khoa Điện tử -- Vi mạch, Học viện Kỹ thuật Mật mã. Cô đã hướng dẫn, góp ý cho em về cách tổ chức pipeline, phương pháp kiểm chứng mô phỏng bằng AXI VIP cũng như cách bố trí nội dung báo cáo.
+Trong quá trình thực hiện đồ án, em học được cách phối hợp kiểm chứng từng bước từ mô hình toán trên Python xuống mã phần cứng VHDL và chạy thử trực tiếp trên bo mạch FPGA. Một kinh nghiệm thực tế giúp em hiểu rõ ràng hơn về tối ưu phần cứng là ở phiên bản pipeline 2 tầng ban đầu, đường găng gặp lỗi âm độ dư thời gian (-0,580 ns). Khi phân tích báo cáo định thời của Vivado và tách phép so sánh sang một tầng thanh ghi riêng, mạch đã đạt tần số hoạt động 100 MHz mà không làm thay đổi logic tích lũy theo cụm.
 
-Em cũng xin cảm ơn các thầy, cô trong Khoa Điện tử -- Vi mạch đã giảng dạy các học phần thiết kế mạch số, vi xử lý và hệ thống nhúng, cùng các bạn trong lớp đã hỗ trợ trao đổi khi gặp lỗi trong quá trình chạy Vivado và Vitis. Do kinh nghiệm thiết kế còn hạn chế, báo cáo khó tránh khỏi thiếu sót, em mong nhận được nhận xét của Cô để rút kinh nghiệm cho các đồ án tiếp theo.
+Em cũng xin cảm ơn các thầy cô trong khoa đã trang bị cho em nền tảng kiến thức về thiết kế mạch số, hệ thống tích hợp trên chip và lập trình nhúng C trên bộ xử lý mềm MicroBlaze.
 
-\vspace{1.0cm}
-\begin{flushright}
-\textit{Hà Nội, ngày 31 tháng 12 năm 2026}\\
-\textbf{Sinh viên thực hiện}\\[0.8cm]
-\textbf{Nguyễn Trung Đức}
-\end{flushright}
+\vspace{0.7cm}
+\noindent\hfill\textbf{Nguyễn Trung Đức}\hspace*{0.4cm}

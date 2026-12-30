@@ -5,14 +5,14 @@
 
 \def\RepoURL{https://github.com/nguynduc28/kmeans-ip-arty-a7}
 
-% Cỡ chữ thân bài 12.5pt giữ bố cục 30-40 trang cân đối
+% Cỡ chữ thân bài 13pt theo quy chuẩn báo cáo học phần
 \makeatletter
-\renewcommand\normalsize{\@setfontsize\normalsize{12.5}{14.5}\abovedisplayskip 9\p@ \@plus2\p@ \@minus4\p@\abovedisplayshortskip 3\p@ \@plus2\p@\belowdisplayshortskip 5\p@ \@plus2\p@ \@minus3\p@\belowdisplayskip\abovedisplayskip\let\@listi\@listI}
-\renewcommand\small{\@setfontsize\small{11}{13}\abovedisplayskip 8\p@ \@plus2\p@ \@minus4\p@\belowdisplayskip\abovedisplayskip\let\@listi\@listI}
+\renewcommand\normalsize{\@setfontsize\normalsize{13}{15.5}\abovedisplayskip 8\p@ \@plus2\p@ \@minus3\p@\abovedisplayshortskip 3\p@ \@plus2\p@\belowdisplayshortskip 5\p@ \@plus2\p@ \@minus3\p@\belowdisplayskip\abovedisplayskip\let\@listi\@listI}
+\renewcommand\small{\@setfontsize\small{11}{13.5}\abovedisplayskip 7\p@ \@plus2\p@ \@minus3\p@\belowdisplayskip\abovedisplayskip\let\@listi\@listI}
 \renewcommand\footnotesize{\@setfontsize\footnotesize{10}{12}\let\@listi\@listI}
-\renewcommand\large{\@setfontsize\large{14}{16.5}}
-\renewcommand\Large{\@setfontsize\Large{16.5}{19.5}}
-\renewcommand\LARGE{\@setfontsize\LARGE{19.5}{23}}
+\renewcommand\large{\@setfontsize\large{14}{17}}
+\renewcommand\Large{\@setfontsize\Large{16}{20}}
+\renewcommand\LARGE{\@setfontsize\LARGE{19}{23}}
 \makeatother
 
 % ---------------------------------------------------------------- Trang (trái 3cm, phải 2cm, trên/dưới 2.5cm)
@@ -21,9 +21,13 @@
 
 % ---------------------------------------------------------------- Phông chữ, toán học, ngôn ngữ
 \usepackage{amsmath,amssymb}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\numberwithin{equation}{section}
 \usepackage{mathptmx}
 \usepackage[no-math]{fontspec}
 \setmainfont{LiberationSerif}[Path=fonts/,Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\IfFontExistsTF{Arial}{\setsansfont{Arial}[Scale=0.92]}{\setsansfont{Latin Modern Sans}[Scale=0.92]}
 \setmonofont{LiberationMono}[Path=fonts/,Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic,Scale=.90]
 \usepackage{polyglossia}
 \setdefaultlanguage{vietnamese}
@@ -41,41 +45,36 @@
 \newunicodechar{√}{\ensuremath{\surd}}
 \newunicodechar{⇒}{\ensuremath{\Rightarrow}}
 \newunicodechar{Δ}{\ensuremath{\Delta}}
-\newunicodechar{✓}{\ensuremath{\checkmark}}
 
-% Đánh số mục: CHƯƠNG I, I.1, I.1.1
-\renewcommand{\thesection}{\Roman{section}}
+% Đánh số mục: CHƯƠNG 1, 1.1, 1.1.1
+\renewcommand{\thesection}{\arabic{section}}
 \renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
 \renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{3}
 
-% ---------------------------------------------------------------- Gói đồ họa, bảng, QR, trích mã
+% ---------------------------------------------------------------- Gói đồ họa, bảng, QR
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{placeins}
 \usepackage[table]{xcolor}
-\usepackage{array,booktabs,tabularx,multirow,longtable}
-\usepackage[font={small,stretch=1.03},labelfont=bf,labelsep=period,justification=centering,skip=5pt]{caption}
+\usepackage{array,tabularx,multirow,longtable}
+\usepackage[font={small,stretch=1.05},labelfont=bf,labelsep=period,justification=centering,skip=5pt]{caption}
 \captionsetup[table]{position=top}
 \usepackage{subcaption}
-\usepackage{enumitem}
-\usepackage{listings}
-\definecolor{maNen}{HTML}{F1F3F5}
-\definecolor{maVien}{HTML}{687078}
 \usepackage{indentfirst}
 \usepackage{setspace}
 \usepackage{titlesec}
 \usepackage[titles]{tocloft}
 \usepackage{tikz}
-\usetikzlibrary{positioning,fit,arrows.meta,calc,backgrounds,decorations.pathreplacing,patterns,patterns.meta,shapes.geometric}
+\usetikzlibrary{positioning,fit,arrows.meta,calc,backgrounds,decorations.pathreplacing,shapes.geometric}
 \usepackage{pgfplots}\pgfplotsset{compat=1.17}
 \usepackage{qrcode}
 \input{kieu_hinh}
 \usepackage{fancyhdr}
 \usepackage{needspace}
 \usepackage{etoolbox}
-\usepackage[colorlinks=true,linkcolor=blue!75!black,citecolor=red!75!black,urlcolor=magenta!80!black,hypertexnames=false]{hyperref}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!65!black,hypertexnames=false]{hyperref}
 \hypersetup{
   pdftitle={Bao cao K-Means 2D INT8 IP tren FPGA Arty A7-35T},
   pdfauthor={Nguyen Trung Duc - DT070111}}
@@ -85,31 +84,29 @@
 \urlstyle{tt}
 
 % ---------------------------------------------------------------- Dàn đoạn văn
-\setlength{\parindent}{0.9cm}
+\setlength{\parindent}{0.95cm}
 \setlength{\parskip}{3.5pt plus 1pt minus 1pt}
 \setlength{\intextsep}{8pt plus 2pt minus 2pt}
 \setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
 \setlength{\floatsep}{8pt plus 1pt minus 1pt}
 \widowpenalty=3000
 \clubpenalty=3000
-\linespread{1.18}
+\linespread{1.20}
 \setlength{\emergencystretch}{3em}
-\setlist[itemize]{label=\textbullet, labelindent=0.8cm, leftmargin=*, itemsep=2pt, parsep=0pt, topsep=3pt}
-\setlist[enumerate]{labelindent=0.8cm, leftmargin=*, itemsep=2pt, parsep=0pt, topsep=3pt}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 % ---------------------------------------------------------------- Tiêu đề chương và mục
-\newcommand{\cochuong}{\fontsize{13.5}{18}\selectfont}
-\titleformat{\section}[display]{\centering\bfseries\cochuong}{CHƯƠNG \thesection}{3pt}{}
+\newcommand{\cochuong}{\fontsize{14}{18}\selectfont}
+\titleformat{\section}[block]{\centering\bfseries\cochuong}{CHƯƠNG \thesection.\ }{0pt}{}
 \titleformat{name=\section,numberless}[block]{\centering\bfseries\cochuong}{}{0pt}{}
 \titlespacing{\section}{0pt}{0pt}{12pt}
 \pretocmd{\section}{\clearpage\phantomsection}{}{}
 \pretocmd{\subsection}{\Needspace{6\baselineskip}}{}{}
 \pretocmd{\subsubsection}{\Needspace{4\baselineskip}}{}{}
-\titleformat{\subsection}{\bfseries\fontsize{13}{16}\selectfont}{\thesubsection.}{0.45em}{}
+\titleformat{\subsection}{\bfseries\fontsize{13.5}{16.5}\selectfont}{\thesubsection.}{0.45em}{}
 \titlespacing{\subsection}{0pt}{10pt}{4pt}
-\titleformat{\subsubsection}{\bfseries\upshape\fontsize{12.5}{15.5}\selectfont}{\thesubsubsection.}{0.45em}{}
+\titleformat{\subsubsection}{\bfseries\upshape\fontsize{13}{16}\selectfont}{\thesubsubsection.}{0.45em}{}
 \titlespacing{\subsubsection}{0pt}{8pt}{3pt}
 \titleformat{\paragraph}[runin]{\bfseries\upshape}{}{0pt}{}
 \titlespacing*{\paragraph}{\parindent}{4pt}{0.45em}
@@ -118,7 +115,7 @@
 \renewcommand{\cfttoctitlefont}{\hfill\bfseries\cochuong}\renewcommand{\cftaftertoctitle}{\hfill}
 \renewcommand{\cftloftitlefont}{\hfill\bfseries\cochuong}\renewcommand{\cftafterloftitle}{\hfill}
 \renewcommand{\cftlottitlefont}{\hfill\bfseries\cochuong}\renewcommand{\cftafterlottitle}{\hfill}
-\setlength{\cftbeforetoctitleskip}{0pt}\setlength{\cftaftertoctitleskip}{6pt}
+\setlength{\cftbeforetoctitleskip}{0pt}\setlength{\cftaftertoctitleskip}{8pt}
 \setlength{\cftbeforeloftitleskip}{0pt}\setlength{\cftafterloftitleskip}{8pt}
 \setlength{\cftbeforelottitleskip}{0pt}\setlength{\cftafterlottitleskip}{8pt}
 
@@ -127,17 +124,17 @@
 \renewcommand{\cftsecpresnum}{CHƯƠNG }
 \renewcommand{\cftsecaftersnum}{.}
 \setlength{\cftsecindent}{0pt}
-\setlength{\cftsecnumwidth}{6.9em}
+\setlength{\cftsecnumwidth}{6.4em}
 \renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
-\setlength{\cftbeforesecskip}{1.5pt}
+\setlength{\cftbeforesecskip}{2pt}
 
-\setlength{\cftsubsecindent}{0.8cm}
-\setlength{\cftsubsecnumwidth}{1.4cm}
+\setlength{\cftsubsecindent}{0.65cm}
+\setlength{\cftsubsecnumwidth}{1.2cm}
 \renewcommand{\cftsubsecaftersnum}{.}
 \setlength{\cftbeforesubsecskip}{0pt}
 
-\setlength{\cftsubsubsecindent}{2.1cm}
-\setlength{\cftsubsubsecnumwidth}{1.7cm}
+\setlength{\cftsubsubsecindent}{1.35cm}
+\setlength{\cftsubsubsecnumwidth}{1.5cm}
 \renewcommand{\cftsubsubsecaftersnum}{.}
 \renewcommand{\cftsubsubsecfont}{\upshape}
 \renewcommand{\cftsubsubsecpagefont}{\upshape}
@@ -146,17 +143,17 @@
 \renewcommand{\cftfigpresnum}{Hình }
 \renewcommand{\cftfigaftersnum}{.}
 \setlength{\cftfigindent}{0pt}
-\setlength{\cftfignumwidth}{5.2em}
+\setlength{\cftfignumwidth}{5.8em}
 \renewcommand{\cfttabpresnum}{Bảng }
 \renewcommand{\cfttabaftersnum}{.}
 \setlength{\cfttabindent}{0pt}
-\setlength{\cfttabnumwidth}{5.2em}
+\setlength{\cfttabnumwidth}{5.8em}
 \setlength{\cftbeforefigskip}{2pt}
 \setlength{\cftbeforetabskip}{2pt}
 
 \gappto\captionsvietnamese{%
   \renewcommand{\contentsname}{MỤC LỤC}%
-  \renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}%
+  \renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}%
   \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}%
   \renewcommand{\refname}{TÀI LIỆU THAM KHẢO}%
   \renewcommand{\figurename}{Hình}%
@@ -165,9 +162,8 @@
 % ---------------------------------------------------------------- Đầu trang, chân trang
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Báo cáo Thiết kế hệ thống nhúng: IP \code{kmeans\_ip}}
+\fancyhead[L]{\small Báo cáo Thiết kế hệ thống nhúng}
 \fancyhead[R]{\small Học viện Kỹ thuật Mật mã}
-\fancyfootoffset[L]{1cm}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0pt}
@@ -179,12 +175,13 @@
 \arrayrulecolor{black}
 \newcommand{\keBang}{\noalign{\nobreak\hrule height\arrayrulewidth\penalty0}}
 \newcommand{\cw}[3]{\dimexpr(\linewidth-#1\tabcolsep-#2\arrayrulewidth)*#3/1000\relax}
-\newcommand{\tablefont}{\small\setstretch{1.0}\renewcommand{\arraystretch}{1.15}}
+\newcommand{\tablefont}{\small\setstretch{1.05}\renewcommand{\arraystretch}{1.18}}
 \setlength{\LTpre}{4pt}
 \setlength{\LTpost}{6pt}
-\AtBeginEnvironment{thebibliography}{\raggedright\small\setstretch{1.1}}
+\AtBeginEnvironment{thebibliography}{\raggedright\normalsize\setstretch{1.15}}
 
-\newcommand{\code}[1]{\texorpdfstring{\texttt{\small #1}}{#1}}
+% Định dạng chữ thường cho tên tín hiệu/thanh ghi/tệp trong văn bản
+\newcommand{\code}[1]{#1}
 \newcommand{\tieude}[1]{\par\medskip\needspace{3\baselineskip}\noindent\textbf{#1}\par\nopagebreak\smallskip}
 
 \begin{document}
@@ -193,15 +190,14 @@
 \setcounter{page}{1}
 \input{chuong/cam_on}
 \clearpage\phantomsection
-\addcontentsline{toc}{section}{MỤC LỤC}
-{\hypersetup{linkcolor=black}\small\setstretch{0.96}\tableofcontents}
+{\small\setstretch{0.96}\tableofcontents}
 \input{chuong/viet_tat}
 \clearpage\phantomsection
-\addcontentsline{toc}{section}{DANH MỤC HÌNH VẼ}
-{\hypersetup{linkcolor=black}\setstretch{1.06}\listoffigures}
+\addcontentsline{toc}{section}{DANH MỤC HÌNH ẢNH}
+{\setstretch{1.05}\listoffigures}
 \clearpage\phantomsection
 \addcontentsline{toc}{section}{DANH MỤC BẢNG BIỂU}
-{\hypersetup{linkcolor=black}\setstretch{1.06}\listoftables}
+{\setstretch{1.05}\listoftables}
 
 \clearpage
 \pagenumbering{arabic}
@@ -211,9 +207,6 @@
 \input{chuong/chuong2}
 \input{chuong/chuong3}
 \input{chuong/chuong4}
-\input{chuong/chuong5}
-\input{chuong/chuong6}
 \input{chuong/ket_luan}
 \input{chuong/tai_lieu_tham_khao}
-\input{chuong/phu_luc}
 \end{document}
