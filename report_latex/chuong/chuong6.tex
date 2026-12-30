@@ -1,0 +1,101 @@
+\section{ĐÁNH GIÁ KẾT QUẢ THIẾT KẾ}\label{ch6}
+
+\subsection{Tài nguyên phần cứng toàn chip và phân cấp từng mô-đun}
+
+Sau quá trình tổng hợp và đặt/đi dây hoàn chỉnh (\code{design\_1\_wrapper\_\-utilization\_\-placed.rpt}), toàn hệ thống tiêu thụ mức tài nguyên rất khiêm tốn trên chip XC7A35T, hoàn toàn không dùng bất kỳ khối DSP48E1 nào (Hình~\ref{h_vivado_summary} và Bảng~\ref{b_util_full}).
+
+\hinhanh{vivado_project_summary.png}{Bảng tổng kết dự án, timing, tài nguyên và công suất trong Vivado 2022.2}{h_vivado_summary}{0.77\linewidth}
+
+\begin{table}[H]\centering\tablefont
+\caption[Thống kê sử dụng tài nguyên toàn chip FPGA Artix-7]{Thống kê sử dụng tài nguyên toàn chip FPGA Artix-7 \code{xc7a35ticsg324-1L} (sau đặt/đi dây)}\label{b_util_full}
+\begin{tabular}{|M{4.4cm}|N{1.9cm}|N{2.0cm}|N{2.0cm}|M{3.7cm}|}
+\hline
+\daut{Loại tài nguyên} & \dau{Đã dùng} & \dau{Khả dụng} & \dau{Tỉ lệ (\%)} & \dau{Chi tiết cấu thành} \\ \hline
+Slice LUTs & 2.890 & 20.800 & 13,89 & 2.752 Logic + 138 Mem \\ \hline
+\quad -- LUT as Memory (DistRAM/SRL) & 138 & 9.600 & 1,44 & 64 DistRAM + 74 SRL \\ \hline
+Slice Registers (Flip-Flop + AND2B1L) & 2.322 & 41.600 & 5,58 & 2.321 FF + 1 AND2B1L \\ \hline
+CARRY4 (dây nhớ nhanh) & 251 & 8.150 & 3,08 & Cộng/bình phương nhanh \\ \hline
+F7 Muxes & 162 & 16.300 & 0,99 & Ghép kênh đọc 25 reg \\ \hline
+Block RAM Tile (\code{RAMB36E1}) & 32 & 50 & 64,00 & 128 KB bộ nhớ MicroBlaze \\ \hline
+DSPs (\code{DSP48E1}) & \textbf{0} & 90 & \textbf{0,00} & Toàn bộ nhân dùng LUT/CARRY4 \\ \hline
+Bonded IOB & 12 & 210 & 5,71 & Clock, reset, UART, BTN, 4 LED \\ \hline
+MMCME2\_ADV / BUFGCTRL & 1 / 4 & 5 / 32 & 20,0 / 12,5 & Bộ xung 100\,MHz và đệm clock \\ \hline
+\end{tabular}
+\end{table}
+
+Bảng~\ref{b_util_ooc} phân tách mức tiêu thụ theo từng khối IP thông qua các báo cáo tổng hợp Out-of-Context (OOC). Lưu ý rằng tổng số cộng từ OOC riêng lẻ (3.059 LUT, 2.374 FF) hơi lớn hơn kết quả hệ thống sau bước \code{opt\_design} (2.890 LUT, 2.321 FF) do trình tối ưu Vivado đã cắt tỉa các đường tín hiệu hằng số và ghép logic liên ranh giới giữa các IP.
+
+\begin{table}[H]\centering\tablefont
+\caption{Phân bố tài nguyên theo từng khối IP thành phần (Tổng hợp OOC)}\label{b_util_ooc}
+\begin{tabular}{|M{4.5cm}|N{1.5cm}|N{1.55cm}|N{1.5cm}|N{1.55cm}|N{2.55cm}|}
+\hline
+\daut{Mô-đun / Khối IP} & \dau{LUT} & \dau{\% LUT} & \dau{FF} & \dau{\% FF} & \dau{BRAM36 / MMCM} \\ \hline
+\textbf{\code{kmeans\_ip\_0} (Custom IP)} & \textbf{1.465} & \textbf{7,04} & \textbf{942} & \textbf{2,26} & 0 / 0 \\ \hline
+\code{microblaze\_0} (CPU RISC 32b) & 1.162 & 5,59 & 955 & 2,30 & 0 / 0 \\ \hline
+\code{xbar\_0} (AXI Interconnect) & 148 & 0,71 & 131 & 0,31 & 0 / 0 \\ \hline
+\code{axi\_uartlite\_0} (UART 115200) & 102 & 0,49 & 110 & 0,26 & 0 / 0 \\ \hline
+\code{mdm\_1} (Gỡ lỗi JTAG MDM) & 94 & 0,45 & 111 & 0,27 & 0 / 0 \\ \hline
+\code{axi\_gpio\_0} (4 nút nhấn) & 44 & 0,21 & 68 & 0,16 & 0 / 0 \\ \hline
+\code{rst\_clk\_wiz\_1\_100M} & 19 & 0,09 & 40 & 0,10 & 0 / 0 \\ \hline
+\code{lmb\_bram} + bộ điều khiển LMB & 24 & 0,12 & 17 & 0,04 & \textbf{32} / 0 \\ \hline
+\code{clk\_wiz\_1} (MMCM 100\,MHz) & 1 & <0,01 & 0 & 0,00 & 0 / \textbf{1} \\ \hline
+\textbf{Hệ thống sau \code{opt\_design} \& Place} & \textbf{2.890} & \textbf{13,89} & \textbf{2.321} & \textbf{5,58} & \textbf{32 / 1} \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Đối chiếu số Flip-Flop của \code{kmeans\_ip} với mã nguồn RTL}
+
+Để chứng minh thiết kế không tạo ra chốt (Latch = 0) hay thanh ghi dư thừa không giải thích được, Bảng~\ref{b_ff_audit} đối chiếu chính xác từng phần tử Flip-Flop được khai báo trong hai tệp VHDL so với con số \textbf{942 Flip-Flop} (\code{933 FDRE + 9 FDSE}) đo được từ báo cáo tổng hợp \code{design\_1\_kmeans\_ip\_0\_0\_utilization\_synth.rpt}.
+
+\begin{table}[H]\centering\tablefont
+\caption{Đối chiếu kiểm toán từng nhóm Flip-Flop trong \code{kmeans\_ip\_0} với mã RTL VHDL}\label{b_ff_audit}
+\begin{tabular}{|M{3.8cm}|M{6.0cm}|N{2.6cm}|N{1.8cm}|}
+\hline
+\daut{Phân vùng RTL} & \dau{Chi tiết tín hiệu và độ rộng bit} & \dau{Phép tính bit} & \dau{Tổng FF} \\ \hline
+Lõi --- Thanh ghi Tầng 1 & \code{valid\_s1, acc\_en\_s1, px\_s1[7:0], py\_s1[7:0], dist2\_s1[0..3][17:0]} & $1+1+8+8 + 4{\times}18$ & \textbf{90} \\ \hline
+Lõi --- Thanh ghi Tầng 2 & \code{valid\_s2, acc\_en\_s2, px/py\_s2, win\_id\_s2, win\_d\_s2, dist2\_s2[0..3]} & $1+1+16+2+18 + 4{\times}18$ & \textbf{110} \\ \hline
+Lõi --- Đầu ra Tầng 3 & \code{result\_valid\_r, cluster\_id\_r, min\_dist2\_r, dist2\_r, cluster\_led\_r[3:0]} & $1+2+18+72+4$ & \textbf{97} \\ \hline
+Lõi --- Tích lũy Tầng 3 & \code{sum\_x\_r[0..3], sum\_y\_r[0..3], cnt\_r[0..3], total\_pts\_r} (13 thanh ghi 32b) & $13 \times 32$ & \textbf{416} \\ \hline
+\multicolumn{2}{|r|}{\textbf{Tổng riêng lõi \code{kmeans\_core} (khớp báo cáo tổng hợp: 713 \code{FDRE})}} & \textbf{713} & \textbf{713} \\ \hline
+Giao tiếp \code{S00\_AXI} & \code{slv\_reg0..3} (128), \code{slv\_reg\_pt} (32), \code{px/py\_reg} (16), \code{axi\_rdata} (32), địa chỉ ghi/đọc, 2 xung W1P, \code{acc\_en\_r} (1 \code{FDSE}), bắt tay (\code{aw\_en} 1 \code{FDSE}) & $220\text{ FDRE}$ + $9\text{ FDSE}$ & \textbf{229} \\ \hline
+\multicolumn{2}{|r|}{\textbf{Tổng cộng khối IP \code{design\_1\_kmeans\_ip\_0\_0}}} & \textbf{933 FDRE + 9 FDSE} & \textbf{942} \\ \hline
+\end{tabular}
+\end{table}
+
+Đặc biệt, 9 phần tử \code{FDSE} (Flip-Flop đặt lên 1 khi reset) trong \code{S00\_AXI} tương ứng chính xác với các dòng gán reset mức cao trong mã nguồn: \code{axi\_araddr <= (others => '1')} (7 bit), \code{aw\_en <= '1'} (1 bit) và \code{acc\_en\_r <= '1'} (1 bit --- cho phép mặc định chế độ tích lũy ngay sau reset). Con số 942 khớp tuyệt đối với báo cáo tổng hợp mà không có bất kỳ độ lệch nào.
+
+\subsection{Phân tích thời gian tĩnh (STA) trước và sau Pipeline 3 tầng}
+
+Yêu cầu xung nhịp \code{clk\_out1 = 100,000\,MHz} đặt ràng buộc chu kỳ tối đa là $T = 10{,}000$\,ns. Ở phiên bản thử nghiệm ban đầu (pipeline 2 tầng), báo cáo định tuyến ghi nhận đường găng đi từ \code{dist2\_s1\_reg[1][3]/C} tới thanh ghi cộng \code{sum\_y\_r\_reg[2][30]/D} trải qua \textbf{16 mức logic} (11 tầng \code{CARRY4} nối tiếp 5 tầng \code{LUT}), gây tổng trễ dữ liệu lên tới \textbf{10,267\,ns}, làm thiết kế không đạt chuẩn thời gian ($\text{WNS} = -0{,}580$\,ns, $\text{TNS} = -18{,}694$\,ns với 102/7.701 điểm đầu cuối vi phạm).
+
+Khi chuyển sang \textbf{pipeline 3 tầng}, toàn bộ chuỗi thanh ghi Tầng 2 (\code{win\_id\_s2, win\_d\_s2}) cắt đứt hoàn toàn đường nối từ khối so sánh sang bộ cộng 32 bit. Theo báo cáo \code{design\_1\_wrapper\_timing\_summary\_routed.rpt}, hệ thống đạt chuẩn tuyệt đối trên cả \textbf{8.025} điểm cuối (Hình~\ref{h_bieudo_timing} và Bảng~\ref{b_sta_compare}).
+
+\begin{table}[H]\centering\tablefont
+\caption{So sánh thông số phân tích thời gian tĩnh (STA @ 100\,MHz) trước và sau tối ưu đường ống}\label{b_sta_compare}
+\begin{tabular}{|M{4.8cm}|N{4.6cm}|N{4.9cm}|}
+\hline
+\daut{Thông số STA} & \dau{Pipeline 2 tầng (Trước sửa)} & \dau{Pipeline 3 tầng (Đã đóng timing)} \\ \hline
+Worst Negative Slack (WNS) & $-0{,}580$\,ns (\textbf{VI PHẠM}) & \textbf{$+0{,}010$\,ns (ĐẠT)} \\ \hline
+Total Negative Slack (TNS) & $-18{,}694$\,ns & \textbf{0,000\,ns} \\ \hline
+Số điểm đầu cuối vi phạm & 102 / 7.701 & \textbf{0 / 8.025} \\ \hline
+Worst Hold / Pulse Width Slack & WHS $= +0{,}034$\,ns & \textbf{WHS $= +0{,}022$\,ns}, WPWS $= +3{,}000$\,ns \\ \hline
+Số mức logic đường găng & 16 mức (11 \code{CARRY4} + 5 \code{LUT}) & \textbf{13 mức} (7 \code{CARRY4} + 6 \code{LUT}) \\ \hline
+Tổng độ trễ dữ liệu (\code{Data Path}) & 10,267\,ns & \textbf{9,930\,ns} (Logic 4,704 + Route 5,226) \\ \hline
+Tần số cực đại ước lượng ($F_{\max}$) & $\sim 94{,}5$\,MHz & $\mathbf{100{,}10}$\textbf{\,MHz} \\ \hline
+\end{tabular}
+\end{table}
+
+\hinhve{bieudo_timing}{So sánh độ trễ đường găng giữa kiến trúc 2 tầng (trước sửa) và 3 tầng (đã đóng timing ở 100\,MHz)}{h_bieudo_timing}
+
+Chi tiết đường găng mới từ thanh ghi nguồn \code{px\_reg\_reg[1]/C} đến đích \code{dist2\_\-s1\_\-reg[0][17]/D} chỉ đi qua 13 mức logic (trễ logic $4{,}704$\,ns --- 47,37\% và trễ đi dây $5{,}226$\,ns --- 52,63\%, cộng độ lệch xung clock $-0{,}047$\,ns và độ bất định $0{,}074$\,ns), giữ đúng biên độ thiết lập dương $+0{,}010$\,ns mà không làm giảm thông lượng dòng chảy.
+
+\subsection{Phân tích chu kỳ xử lý, hiệu năng và tiêu thụ công suất}
+
+Về mặt hiệu năng thời gian, lõi \code{kmeans\_core} thuần túy có độ trễ \textbf{3 chu kỳ (30\,ns)} cho một điểm và thông lượng cực đại \textbf{1 điểm/chu kỳ (10\,ns/điểm)} khi truyền luồng liên tục. Tuy nhiên, khi kết nối trong SoC thông qua bus thanh ghi AXI4-Lite theo cơ chế thăm dò (polling), mỗi phép phân loại một điểm bằng phần mềm C gồm các bước: ghi thanh ghi \code{POINT\_IN} (\code{0x14}), ít nhất một lệnh đọc thăm dò thanh ghi \code{RESULT} (\code{0x18}) và một lệnh đọc \code{MIN\_DIST2} (\code{0x1C}). Mỗi giao dịch AXI4-Lite đơn qua cầu \code{AXI Interconnect} tốn vài chu kỳ truy cập bus, kèm chi phí thực thi vòng lặp lệnh trên MicroBlaze không bật bộ nhớ đệm I/D-Cache. Vì vậy, thiết kế hiện tại tối ưu cho mô hình xử lý tương tác, đo kiểm từng điểm và học lặp theo lô kích thước vừa trên SoC nhúng; nếu ứng dụng yêu cầu thông lượng streaming tiệm cận 100 triệu điểm/giây, phần cứng lõi chỉ cần gắn thêm bộ chuyển đổi AXI4-Stream + DMA thay cho lớp giao tiếp AXI4-Lite.
+
+Theo báo cáo phân tích công suất định tuyến (\code{design\_1\_wrapper\_\-power\_\-routed.rpt}), toàn chip tiêu thụ tổng cộng \textbf{0,197\,W} --- một mức năng lượng cực kỳ thấp với nhiệt độ mối nối ước tính chỉ $T_j = 25{,}9\,^\circ\text{C}$ (biên nhiệt tới $74{,}1\,^\circ\text{C}$ ở nhiệt độ môi trường $25{,}0\,^\circ\text{C}$, $\theta_{JA} = 4{,}8\,^\circ\text{C/W}$). Trong tổng công suất động \code{0,135\,W} (cộng công suất tĩnh \code{0,063\,W}), khối tạo xung MMCM \code{clk\_wiz\_1} chiếm chủ yếu (\code{0,106\,W}), bộ xử lý \code{microblaze\_0} tiêu thụ \code{0,011\,W}, bộ nhớ 128\,KB BRAM tiêu thụ \code{0,008\,W}, trong khi toàn bộ bộ tăng tốc \textbf{\code{kmeans\_ip\_0}} chỉ tiêu thụ \textbf{0,007\,W} (tương đương 3,6\% tổng công suất chip).
+
+\hinhve{bieudo_congsuat}{Phân bố công suất tiêu thụ trên chip FPGA Arty A7-35T (Tổng 0,197\,W)}{h_bieudo_congsuat}
+
+\ketchuong
+Kết quả đánh giá khẳng định thiết kế \code{kmeans\_ip} đạt độ cân bằng rất cao giữa chi phí tài nguyên (7,04\% LUT, 0 DSP), tính minh bạch kiểm toán (942/942 FF khớp RTL), thời gian tĩnh ($\text{WNS}=+0{,}010$\,ns) và hiệu quả năng lượng (0,007\,W riêng IP).

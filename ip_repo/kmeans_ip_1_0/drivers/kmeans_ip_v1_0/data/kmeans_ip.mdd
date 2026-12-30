@@ -1,0 +1,10 @@
+
+
+OPTION psf_version = 2.1;
+
+BEGIN DRIVER kmeans_ip
+	OPTION supported_peripherals = (kmeans_ip);
+	OPTION copyfiles = all;
+	OPTION VERSION = 1.0;
+	OPTION NAME = kmeans_ip;
+END DRIVER

@@ -1,0 +1,46 @@
+% Kiểu vẽ và môi trường dùng chung cho báo cáo kmeans_ip
+\newcommand{\coSD}{\linespread{1}\fontsize{9.5}{11.5}\selectfont}
+\newcommand{\coNhan}{\linespread{1}\fontsize{8.5}{10.5}\selectfont}
+\tikzset{
+  sodo/.style={line width=.7pt, font=\coSD, >={Stealth[length=5pt,width=4pt]}},
+  khoi/.style={draw, fill=white, align=center, minimum height=.85cm, inner sep=3.5pt, rounded corners=1.5pt},
+  chinh/.style={khoi, line width=1.5pt, fill=black!4},
+  vung/.style={draw, dashed, inner sep=7pt, rounded corners=2pt},
+  dl/.style={->, line width=.85pt},
+  dk/.style={->, densely dashed, line width=.7pt},
+  nhan/.style={font=\coNhan, inner sep=2pt, align=center},
+  ths/.style={font=\coNhan\ttfamily, inner sep=0pt, anchor=east},
+  tdv/.style={font=\coSD\bfseries, inner sep=2pt},
+  o/.style={draw, line width=.5pt, minimum size=#1, inner sep=0pt, font=\coSD},
+  o/.default=.6cm,
+  xam/.style={fill=black!12},
+  phep/.style={circle, draw, fill=white, inner sep=0pt, minimum size=.58cm},
+}
+\newcommand{\thanhghi}[5]{%
+  \node[draw, fill=white, minimum width=#3, minimum height=#4, inner sep=1.5pt, align=center, font=\coNhan] (#1) at (#2) {#5};
+  \draw[line width=.6pt] ([xshift=-3pt]#1.south) -- ([yshift=4.6pt]#1.south) -- ([xshift=3pt]#1.south);}
+\newcommand{\mh}[1]{{\ttfamily #1}}
+
+% Định nghĩa cột bảng và căn lề
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\newcolumntype{M}[1]{>{\raggedright\arraybackslash}m{#1}}
+\newcolumntype{N}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{Z}{>{\raggedright\arraybackslash}X}
+\newcommand{\dau}[1]{\multicolumn{1}{c|}{\textbf{#1}}}
+\newcommand{\daut}[1]{\multicolumn{1}{|c|}{\textbf{#1}}}
+\newcommand{\hinhve}[3]{\begin{figure}[H]\centering\input{sodo/#1}\caption{#2}\label{#3}\end{figure}}
+\newcommand{\hinhanh}[4]{\begin{figure}[htbp]\centering\includegraphics[width=#4]{hinh/#1}\caption{#2}\label{#3}\end{figure}}
+
+% Môi trường mã nguồn đóng khung dùng listings (ổn định trên XeLaTeX MiKTeX 25.12)
+\lstnewenvironment{ma}[1][]{%
+  \lstset{basicstyle=\ttfamily\footnotesize,frame=tb,framerule=.6pt,
+    rulecolor=\color{maVien},backgroundcolor=\color{black!2},
+    breaklines=true,columns=flexible,keepspaces=true,
+    aboveskip=6pt,belowskip=6pt,xleftmargin=3pt,xrightmargin=3pt,#1}}{}
+\lstnewenvironment{maphu}[1][]{%
+  \lstset{basicstyle=\ttfamily\fontsize{7.8}{8.9}\selectfont,frame=tb,framerule=.6pt,
+    rulecolor=\color{maVien},backgroundcolor=\color{black!2},
+    breaklines=true,columns=flexible,keepspaces=true,
+    aboveskip=4pt,belowskip=5pt,xleftmargin=2pt,xrightmargin=2pt,#1}}{}
+
+\newcommand{\ketchuong}{\begingroup\renewcommand{\Needspace}[1]{}\subsection{Kết luận chương}\endgroup}

@@ -1,0 +1,30 @@
+# LaTeX build artifacts
+report_latex/*.aux
+report_latex/*.log
+report_latex/*.out
+report_latex/*.toc
+report_latex/*.lof
+report_latex/*.lot
+report_latex/*.fls
+report_latex/*.fdb_latexmk
+report_latex/*.synctex.gz
+report_latex/*.nav
+report_latex/*.snm
+report_latex/*.vrb
+report_latex/main.pdf
+report_latex/qr_standalone.*
+
+# Python / OS / IDE
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini
+*.bak
+*.tmp
+*.jou
+*.pb
+*.str
+*.wdb
+*.wcfg
+.Xil/

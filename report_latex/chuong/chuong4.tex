@@ -1,0 +1,61 @@
+\section{KIỂM CHỨNG CHỨC NĂNG ĐA TẦNG}\label{ch4}
+
+\subsection{Chiến lược kiểm chứng bốn tầng}
+
+Để bảo đảm thiết kế hoạt động chính xác tuyệt đối trước khi nạp lên phần cứng thực tế, đề tài áp dụng chiến lược kiểm chứng khép kín gồm bốn tầng tăng dần về mức độ tích hợp như minh họa trên Hình~\ref{h_kiemchung_4tang}: (1) kiểm tra sai số lượng tử hóa trên mô hình tham chiếu Python; (2) mô phỏng lõi VHDL thuần túy qua 7 kịch bản tự kiểm tra trong XSIM; (3) mô phỏng toàn khối IP qua giao tiếp bus bằng AXI4-Lite Verification IP; và (4) chạy thử nghiệm trực tiếp trên bo mạch Arty A7-35T (trình bày chi tiết tại Chương V).
+
+\hinhve{kiemchung_4tang}{Kiến trúc kiểm chứng đa tầng khép kín từ Python Golden tới phần cứng thật}{h_kiemchung_4tang}
+
+\subsection{Kiểm chứng mô hình tham chiếu Python Golden}
+
+Kịch bản \code{python/train\_kmeans.py} tạo ngẫu nhiên có kiểm soát (\code{seed = 42}) gồm 120 điểm dữ liệu thuộc 4 phân bố chuẩn quanh bốn tâm mẫu $(-68,-62)$, $(66,-58)$, $(-64,62)$, $(64,64)$ với độ lệch chuẩn $\sigma = 15{,}0$, cắt ngưỡng vào $[-128, 127]^2$. Quá trình huấn luyện dấu phẩy động \code{float64} xuất phát từ bốn tâm khởi tạo thô $\{(-10,-10), (10,-10), (-10,10), (10,10)\}$ hội tụ sau đúng \textbf{2 vòng lặp}, sau đó được lượng tử hóa sang \code{int8}.
+
+\begin{table}[H]\centering\tablefont
+\caption{Đối chiếu kết quả huấn luyện \code{float64} và lượng tử hóa \code{int8} (\code{seed = 42})}\label{b_python_golden}
+\begin{tabular}{|N{1.2cm}|N{3.7cm}|N{2.7cm}|N{1.4cm}|N{2.25cm}|N{2.25cm}|}
+\hline
+\daut{Cụm} & \dau{Tâm \code{float64}} & \dau{Tâm \code{int8}} & \dau{Số điểm} & \dau{Tổng $\sum p_x$} & \dau{Tổng $\sum p_y$} \\ \hline
+$C_0$ & $(-67{,}77;\,-60{,}40)$ & $(-68,\,-60)$ & 32 & $-2\,163$ & $-2\,001$ \\ \hline
+$C_1$ & $(64{,}43;\,-62{,}07)$ & $(64,\,-62)$ & 31 & $2\,060$ & $-1\,990$ \\ \hline
+$C_2$ & $(-64{,}13;\,60{,}77)$ & $(-64,\,61)$ & 33 & $-2\,116$ & $2\,011$ \\ \hline
+$C_3$ & $(64{,}63;\,62{,}90)$ & $(65,\,63)$ & 32 & $2\,131$ & $2\,077$ \\ \hline
+\multicolumn{3}{|c|}{\textbf{Tổng hợp trên toàn bộ 128 điểm chuẩn}} & \textbf{128} & \multicolumn{2}{c|}{\textbf{Khớp nhãn 120/120 (100,00\%)}} \\ \hline
+\end{tabular}
+\end{table}
+
+Nhằm kiểm thử các trường hợp góc cạnh, 8 điểm đặc biệt được ghép thêm vào 120 điểm trên để tạo bộ dữ liệu 128 điểm trong \code{kmeans\_dataset.h}: bốn góc cực trị $(\pm128,\pm127)$, điểm gốc $(0,0)$, hai tâm trùng khít $C_2, C_3$ ($d^2 = 0$) và điểm hòa chỉ số 124 là $(-2,-61)$ có khoảng cách bằng nhau tới $C_0$ và $C_1$ ($d_0^2 = d_1^2 = 4\,357 \rightarrow C_0$). Đồng thời, mô phỏng cập nhật tâm nguyên trên Python (\code{c\_round\_div}) từ \code{INIT\_CENTROIDS} hội tụ tại vòng lặp thứ 2 về $(-66,-61)$, $(66,-64)$, $(-66,63)$ và $(67,65)$.
+
+\subsection{Mô phỏng XSIM cấp lõi RTL (\code{tb\_kmeans\_core.vhd})}
+
+Tệp testbench tự kiểm tra \code{tb\_kmeans\_core.vhd} (chuẩn VHDL-2008, chu kỳ xung nhịp $10\text{ ns}$ tương ứng $100\text{ MHz}$) xác minh trực tiếp bảy kịch bản hoạt động bằng câu lệnh \code{assert ... severity failure}:
+
+\begin{enumerate}
+\item \textbf{Kiểm tra Reset:} Khi \code{rst\_n = '0'}, xác nhận \code{result\_valid = '0'}, \code{cluster\_led = "0000"} và \code{total\_pts = 0}.
+\item \textbf{Suy luận 4 cụm không tích lũy (\code{acc\_en = '0'}):} Lần lượt đưa vào $(-70,-60) \rightarrow C_0(d^2=4)$, $(66,-60) \rightarrow C_1(8)$, $(-64,65) \rightarrow C_2(16)$ và $(60,60) \rightarrow C_3(34)$; xác nhận \code{total\_pts} giữ nguyên bằng 0 và LED sáng đúng one-hot \code{0001..1000}.
+\item \textbf{Phá hòa cặp $C_0 \equiv C_1$:} Bơm điểm $(-2,-61)$, xác nhận \code{dist2\_0 = dist2\_1 = 4357} và \code{cluster\_id = 0}.
+\item \textbf{Phá hòa cặp $C_2 \equiv C_3$:} Đặt bốn tâm đối xứng và bơm $(0,0)$ với $d_2^2 = d_3^2 = 100 < d_0^2, d_1^2$; xác nhận chọn \code{cluster\_id = 2}.
+\item \textbf{Biên cực đại 18 bit:} Đặt $C_0=(127,127)$, $C_3=(126,126)$ và bơm $(-128,-128)$; đo được \code{dist2\_0 = 130050} (không tràn) và cụm thắng là $C_3$ với \code{min\_dist2 = 129032}.
+\item \textbf{Bơm luồng liên tục 1 điểm/chu kỳ (\code{acc\_en = '1'}):} Cấp liên tiếp 8 điểm trong 8 xung nhịp không nghỉ; đo tổng đúng \code{total\_pts = 8} và khớp toàn bộ 4 cặp \code{sum\_x/sum\_y/cnt}.
+\item \textbf{Xóa đồng bộ \code{clear\_acc}:} Dựng xung 1 chu kỳ \code{clear\_acc = '1'}, xác nhận toàn bộ cờ kết quả, LED và 13 thanh ghi tích lũy trở về 0 ngay tại cạnh xung kế tiếp.
+\end{enumerate}
+
+Kết quả chạy XSIM kết thúc với thông báo \code{KMEANS\_CORE\_TB\_ALL\_PASSED} tại thời điểm \code{406 ns} (dừng mô phỏng tại \code{426 ns}). Hình~\ref{h_xsim_core} cho thấy độ trễ đúng 3 chu kỳ xung nhịp của từng điểm đơn, tín hiệu \code{busy} hạ ngay sau khi hoàn tất pipeline, và đợt 8 xung liên tục ở nửa sau của dạng sóng.
+
+\hinhanh{xsim_core_waveform.png}{Dạng sóng mô phỏng XSIM kiểm chứng 7 kịch bản của lõi \code{kmeans\_core.vhd} (hoàn tất ở 406\,ns)}{h_xsim_core}{0.62\linewidth}
+
+\subsection{Kiểm chứng giao tiếp bus bằng AXI Verification IP (\code{kmeans\_ip\_tb.sv})}
+
+Để xác minh sự tuân thủ chuẩn AMBA AXI4-Lite và khả năng giải mã 25 thanh ghi trong gói IP đã đóng gói, đề tài dựng mô hình mô phỏng SystemVerilog kết hợp khối \textbf{Xilinx AXI Verification IP (AXI VIP)} đóng vai trò Master~\cite{pg267} tại địa chỉ nền \code{0xC000\_0000}:
+
+\begin{itemize}
+\item \textbf{Ghi/đọc 4 tâm cụm:} Ghi các tâm chuẩn \code{TRAINED\_CENTROIDS} vào \code{0x00..0x0C} bằng hàm \code{AXI4LITE\_WRITE\_BURST} và đọc kiểm tra lại khớp từng bit (\code{errors = 0}).
+\item \textbf{Kiểm tra cơ chế W1P và đọc \code{DIST2\_0..3}:} Ghi \code{0x0000\_0002} vào \code{CTRL} (\code{clear\_acc = 1, acc\_en = 0}), đọc lại \code{CTRL} ngay sau đó thu được \code{0x0000\_0000} xác nhận bit \code{clear\_acc} đã tự xóa; gửi điểm $(-70,-60)$ thu về \code{cluster\_led = 0x1}, \code{MIN\_DIST2 = 4} và đọc 4 thanh ghi \code{DIST2\_0..3} khớp hoàn toàn số tính tay $(4; 17\,960; 14\,677; 33\,354)$, trong khi \code{TOTAL\_PTS = 0}.
+\item \textbf{Tích lũy lô 8 điểm qua bus AXI:} Kích \code{CTRL = 0x3}, bơm 8 điểm (gồm điểm góc $(-128,-128)$ có $d^2=8224$) kèm vòng lặp đọc thăm dò \code{busy}; đọc lại 13 thanh ghi tích lũy ở \code{0x20..0x50} đạt chính xác 100\% giá trị kỳ vọng (\code{TOTAL\_PTS = 8}, \code{SUM\_X0 = -196}, \code{SUM\_Y0 = -188}, \code{CNT0..3 = 2}).
+\end{itemize}
+
+\hinhanh{xsim_axi_vip_waveform.png}{Dạng sóng mô phỏng giao tiếp AXI4-Lite với AXI VIP (\code{errors = 0} tại 3.445\,ns)}{h_xsim_axi_vip}{0.62\linewidth}
+
+Hình~\ref{h_xsim_axi_vip} ghi nhận trạng thái phản hồi bus \code{XIL\_AXI\_RESP\_OKAY}, biến đếm \code{errors = 00000000}, tín hiệu LED thay đổi tuần tự \code{0 -> 1 -> 2 -> 4 -> 8 -> 0} và cửa sổ Tcl Console in ra thông điệp \code{KMEANS\_IP\_AXI\_VIP\_ALL\_PASSED} tại \code{3.445\,ns}.
+
+\ketchuong
+Cả mô hình Python, lõi \code{kmeans\_core} và gói Custom IP qua AXI VIP đều vượt qua 100\% bài kiểm tra tự động với 0 lỗi. Thiết kế sẵn sàng bước vào giai đoạn tích hợp lên hệ thống SoC MicroBlaze và thực nghiệm trên bo mạch Arty A7-35T trong Chương V.

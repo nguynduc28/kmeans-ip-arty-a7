@@ -1,0 +1,54 @@
+\section{TỔNG QUAN ĐỀ TÀI}\label{ch1}
+
+\subsection{Đặt vấn đề}
+
+Phân cụm K-Means là thuật toán học không giám sát cơ bản nhưng có mặt trong nhiều hệ thống xử lý tín hiệu nhúng, từ gom nhóm dữ liệu cảm biến hai trục, phân đoạn vùng màu thời gian thực đến nén đặc trưng tại nút biên IoT. Trên bộ xử lý đơn lõi như MicroBlaze chạy ở tần số 100\,MHz, việc phân loại mỗi điểm dữ liệu 2D vào $K=4$ cụm theo khoảng cách Euclid đòi hỏi nạp liên tục các cặp tọa độ, tính hiệu có dấu, bình phương hai trục, cộng dồn và nhánh rẽ so sánh bốn giá trị, đồng thời tự cộng dồn tổng tọa độ nếu hệ thống cần cập nhật tâm cụm. Chi phí truy cập lệnh và rẽ nhánh tuần tự làm tăng độ trễ khi xử lý luồng điểm liên tục.
+
+Với FPGA Artix-7, bài toán trên có thể chuyển trực tiếp sang phần cứng song song theo mức truyền thanh ghi (RTL): cả bốn nhánh tính bình phương khoảng cách được thực hiện đồng thời trong một tầng logic, nối tiếp bằng tầng cây so sánh tìm cực tiểu và tầng bộ cộng tích lũy 32 bit. Nhờ biểu diễn tọa độ ở định dạng số nguyên có dấu 8 bit (\code{int8}), khối tính toán loại bỏ hoàn toàn phép khai căn bậc hai và không sử dụng khối DSP phần cứng, giúp tiết kiệm tài nguyên trên thiết bị cỡ vừa như XC7A35T.
+
+\subsection{Mục tiêu và nhiệm vụ nghiên cứu}
+
+Đề tài hướng tới xây dựng hoàn chỉnh một khối sở hữu trí tuệ (IP Core) đặt tên \code{kmeans\_ip}, tích hợp vào hệ thống SoC dùng bộ xử lý MicroBlaze trên bo mạch Digilent Arty A7-35T. Các nhiệm vụ cụ thể gồm:
+
+\begin{enumerate}
+\item Xây dựng mô hình tham chiếu bằng Python (\code{train\_kmeans.py}) để huấn luyện bộ tâm cụm mẫu, lượng tử hóa sang \code{int8}, đánh giá sai lệch nhãn so với số thực \code{float64} và sinh tệp tiêu đề C chuẩn xác từng bit (\code{kmeans\_dataset.h}).
+\item Thiết kế lõi RTL bằng VHDL (\code{kmeans\_core.vhd}) với kiến trúc đường ống (pipeline) 3 tầng, hỗ trợ đồng thời suy luận từng điểm, luồng dữ liệu 1 điểm/chu kỳ, tích lũy trên chip và hiển thị trực quan qua LED one-hot \code{cluster\_led[3:0]}.
+\item Bọc lõi bằng giao diện bus AMBA AXI4-Lite 25 thanh ghi, đóng gói thành Custom IP chuẩn Xilinx UG1118 kèm driver C đầy đủ cho Vitis.
+\item Kiểm chứng chức năng đa tầng trên trình mô phỏng XSIM (mô phỏng lõi độc lập và mô phỏng hệ thống với AXI Verification IP) và triển khai đo đạc thực tế trên bo mạch Arty A7-35T qua UART 115200\,baud.
+\end{enumerate}
+
+\subsection{Phạm vi và giới hạn bài toán}
+
+Để tập trung vào tính đúng đắn của kiến trúc số học số nguyên, đóng gói IP chuẩn công nghiệp và tối ưu đường ống đạt tần số 100\,MHz, đề tài giới hạn phạm vi như sau:
+
+\begin{itemize}
+\item \textbf{Số chiều và số cụm:} Không gian đặc trưng 2 chiều $(p_x, p_y)$ biểu diễn số nguyên bù hai 8 bit (\code{int8}, giá trị $[-128, 127]$), cố định $K = 4$ tâm cụm $C_0..C_3$.
+\item \textbf{Giao tiếp truyền dữ liệu:} Dùng bus thanh ghi AXI4-Lite 32 bit ở chế độ thăm dò (polling) bit \code{busy} trong thanh ghi trạng thái thay vì DMA hoặc AXI4-Stream; khối IP giao tiếp trực tiếp với MicroBlaze không sử dụng ngắt ngoài.
+\item \textbf{Phép chia cập nhật tâm:} Khối phần cứng cung cấp 13 thanh ghi tích lũy 32 bit (\code{sum\_x0..3}, \code{sum\_y0..3}, \code{cnt0..3}, \code{total\_pts}); bước chia làm tròn $\text{sum}/\text{cnt}$ ở cuối mỗi vòng lặp được MicroBlaze thực hiện bằng hàm \code{c\_round\_div()} chỉ một lần cho mỗi lô điểm.
+\end{itemize}
+
+\subsection{Yêu cầu kỹ thuật và tiêu chí nghiệm thu}
+
+Chất lượng thiết kế được đánh giá khách quan qua bộ tiêu chí định lượng trong Bảng~\ref{b_yeucau}.
+
+\begin{table}[H]\centering\tablefont
+\caption{Các yêu cầu kỹ thuật và tiêu chí nghiệm thu của đề tài \code{kmeans\_ip}}\label{b_yeucau}
+\begin{tabular}{|M{4.3cm}|M{5.4cm}|M{5.1cm}|}
+\hline
+\daut{Hạng mục} & \dau{Thông số yêu cầu} & \dau{Tiêu chí nghiệm thu} \\ \hline
+Biểu diễn số học & Tọa độ \code{int8}, bình phương khoảng cách 18 bit không dấu & Không tràn tại biên cực trị $d_{\max}^2 = 130\,050$; quy ước hòa \code{<=} ưu tiên ID nhỏ \\ \hline
+Độ chính xác lượng tử hóa & So sánh nhãn cụm giữa mô hình \code{float64} và phần cứng \code{int8} & Độ trùng khớp $\ge 99\%$ trên 120 điểm huấn luyện; khớp 100\% trên bộ 128 điểm chuẩn \\ \hline
+Giao tiếp và điều khiển & Bus AXI4-Lite 7-bit địa chỉ, 25 thanh ghi (\code{0x00..0x60}) & Đọc/ghi đúng qua AXI VIP (0 lỗi); xung tự xóa W1P \code{clear\_acc} hoạt động 1 chu kỳ \\ \hline
+Tần số và timing (STA) & Xung nhịp hệ thống 100,000\,MHz ($T = 10{,}000$\,ns) trên Artix-7 & $\text{WNS} > 0$\,ns, $\text{WHS} > 0$\,ns, không còn đường vi phạm sau khi đi dây (Route) \\ \hline
+Kiểm thử bo mạch thật & Chạy firmware \code{kmeans\_app.elf} trên Arty A7-35T + PC UART & SelfTest, 128/128 điểm + bộ cộng, hội tụ lặp vòng 2 và LED \code{LD4..LD7} đúng 100\% \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Nền tảng công cụ và luồng thiết kế}
+
+Đề tài thực hiện trên môi trường Windows với bộ công cụ thiết kế phần cứng \textbf{Xilinx Vivado 2022.2} (tổng hợp, mô phỏng XSIM, phân tích thời gian/tài nguyên/công suất), môi trường phần mềm nhúng \textbf{Xilinx Vitis 2022.2} (trình biên dịch \code{mb-gcc}), \textbf{Python 3} kết hợp thư viện \code{numpy} và \code{pyserial}. Nền tảng mục tiêu là bo mạch \textbf{Digilent Arty A7-35T} dùng chip FPGA Artix-7 \code{xc7a35ticsg324-1L} (20.800 LUT, 41.600 Flip-Flop, 50 khối BRAM36 và 90 khối DSP48E1).
+
+\hinhve{luong_thietke}{Luồng thiết kế phối hợp phần cứng -- phần mềm (Co-design) 4 giai đoạn}{h_luong_thietke}
+
+\ketchuong
+Chương I đã xác lập mục tiêu, phạm vi và bộ tiêu chí nghiệm thu định lượng cho bộ tăng tốc \code{kmeans\_ip}. Chương II tiếp theo trình bày nền tảng toán học, phép lượng tử hóa \code{int8} cùng giao thức bus AXI4-Lite làm cơ sở cho việc thiết kế vi kiến trúc RTL.

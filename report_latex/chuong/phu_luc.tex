@@ -1,0 +1,117 @@
+\clearpage
+\section*{PHỤ LỤC}
+\addcontentsline{toc}{section}{PHỤ LỤC}
+
+\subsection*{A. Kho mã nguồn GitHub và hướng dẫn tái lập hệ thống}
+\addcontentsline{toc}{subsection}{A. Kho mã nguồn GitHub và hướng dẫn tái lập hệ thống}
+
+Toàn bộ mã nguồn VHDL, testbench mô phỏng, Custom IP đóng gói chuẩn UG1118, firmware C cho Vitis, tập lệnh Python, tệp chạy sẵn (\code{.bit/.xsa/.elf}), báo cáo Vivado và mã nguồn LaTeX của báo cáo này được lưu trữ tập trung để phục vụ việc kiểm tra và tái lập độc lập.
+
+\begin{tcolorbox}[colback=black!3, colframe=black!65, boxrule=0.8pt, arc=2pt, left=8pt, right=8pt, top=7pt, bottom=7pt]
+\noindent
+\begin{minipage}[c]{0.24\linewidth}
+  \centering\GitHubQR[3.0cm]
+\end{minipage}\hfill
+\begin{minipage}[c]{0.72\linewidth}
+  \textbf{Kho lưu trữ mã nguồn đề tài \code{kmeans\_ip}}\\[3pt]
+  Đường dẫn truy cập trực tiếp:\\[2pt]
+  {\small\url{\RepoURL}}\\[5pt]
+  {\footnotesize Quét mã QR bằng điện thoại hoặc trình đọc mã để mở toàn bộ mã nguồn RTL, mô phỏng XSIM, tệp nạp sẵn và báo cáo PDF hoàn chỉnh.}
+\end{minipage}
+\end{tcolorbox}
+
+Cấu trúc cây thư mục chính trong kho lưu trữ:
+\begin{maphu}
+kmeans-ip-arty-a7/
+|-- constraints/arty_a7_35.xdc   # Chan LD4..LD7 (H5, J5, T9, T10)
+|-- docs/ & prebuilt/            # BaoCao PDF, QR PNG, .bit, .xsa, .elf
+|-- ip_repo/kmeans_ip_1_0/       # Custom IP + driver C (Makefile Windows)
+|-- python/ & sw/                # train_kmeans.py, pc_uart_demo.py, main.c
+|-- reports/                     # utilization, timing, power reports (2022.2)
+|-- rtl/ & tb/                   # kmeans_core.vhd, tb_kmeans_core, AXI VIP
+`-- scripts/                     # step1..step4b & build_sw.tcl
+\end{maphu}
+
+Các bước tái lập nhanh từ dòng lệnh:
+\begin{enumerate}
+\item \textbf{Sinh dữ liệu chuẩn Python:} \code{python python/train\_kmeans.py} để kiểm tra sai số lượng tử hóa và cập nhật \code{kmeans\_dataset.h}.
+\item \textbf{Mô phỏng và đóng gói IP:} mở Vivado 2022.2 Tcl Shell chạy tuần tự bốn kịch bản \code{step1\_\-core\_\-sim.tcl}, \code{step2a\_\-gen\_\-ip.tcl}, \code{step2b\_\-package\_\-ip.tcl} và \code{step3\_\-axi\_\-vip\_\-sim.tcl}.
+\item \textbf{Tổng hợp SoC và biên dịch ELF:} chạy các kịch bản \code{step4a\_\-system\_\-bd.tcl}, \code{step4b\_\-system\_\-build.tcl} cùng \code{xsct scripts/build\_sw.tcl} (hoặc dùng thẳng tệp trong \code{prebuilt/}).
+\item \textbf{Thử nghiệm UART (115200\,baud):} chạy \code{python python/pc\_uart\_demo.py --port COM15 --send-batch} sau khi nạp kit Arty A7-35T.
+\end{enumerate}
+
+\subsection*{B. Trích đoạn mã nguồn RTL cốt lõi}
+\addcontentsline{toc}{subsection}{B. Trích đoạn mã nguồn RTL cốt lõi}
+
+\tieude{B.1. Đường ống 3 tầng và bộ tích lũy 32 bit (\code{rtl/kmeans\_core.vhd})}
+\begin{maphu}
+-- Stage 1: Parallel 9-bit delta & 18-bit squared distance
+if point_valid = '1' then
+    for k in 0 to 3 loop
+        dx    := resize(px_in, 9) - resize(cx_vec(k), 9);
+        dy    := resize(py_in, 9) - resize(cy_vec(k), 9);
+        dist2_s1(k) <= unsigned(dx * dx) + unsigned(dy * dy);
+    end loop;
+    px_s1 <= px_in; py_s1 <= py_in;
+    acc_en_s1 <= acc_en; valid_s1 <= '1';
+else valid_s1 <= '0'; end if;
+
+-- Stage 2: Argmin comparison tree (<= lowest-index tie-break)
+if valid_s1 = '1' then
+    if dist2_s1(0) <= dist2_s1(1) then b01_id := "00"; b01_d := dist2_s1(0);
+    else                              b01_id := "01"; b01_d := dist2_s1(1); end if;
+    if dist2_s1(2) <= dist2_s1(3) then b23_id := "10"; b23_d := dist2_s1(2);
+    else                              b23_id := "11"; b23_d := dist2_s1(3); end if;
+    if b01_d <= b23_d then win_id := b01_id; win_d := b01_d;
+    else                   win_id := b23_id; win_d := b23_d; end if;
+    win_id_s2 <= win_id; win_d_s2 <= win_d; dist2_s2 <= dist2_s1;
+    px_s2 <= px_s1; py_s2 <= py_s1; acc_en_s2 <= acc_en_s1; valid_s2 <= '1';
+else valid_s2 <= '0'; end if;
+
+-- Stage 3: Output registers, LED decode & 32-bit accumulators
+if valid_s2 = '1' then
+    cluster_id_r <= win_id_s2; min_dist2_r <= win_d_s2;
+    dist2_r <= dist2_s2; result_valid_r <= '1';
+    case win_id_s2 is
+        when "00" => cluster_led_r <= "0001"; when "01" => cluster_led_r <= "0010";
+        when "10" => cluster_led_r <= "0100"; when others => cluster_led_r <= "1000";
+    end case;
+    if acc_en_s2 = '1' then
+        win_idx := to_integer(win_id_s2);
+        sum_x_r(win_idx) <= sum_x_r(win_idx) + resize(px_s2, 32);
+        sum_y_r(win_idx) <= sum_y_r(win_idx) + resize(py_s2, 32);
+        cnt_r(win_idx) <= cnt_r(win_idx) + 1; total_pts_r <= total_pts_r + 1;
+    end if;
+end if;
+\end{maphu}
+
+\tieude{B.2. Sinh xung tự xóa W1P trong \code{kmeans\_ip\_v1\_0\_S00\_AXI.vhd}}
+\begin{maphu}
+clear_acc_pulse   <= '0';
+point_valid_pulse <= '0';
+loc_addr := axi_awaddr(ADDR_LSB + OPT_MEM_ADDR_BITS downto ADDR_LSB);
+if (slv_reg_wren = '1') then
+  case loc_addr is
+    when b"00100" => -- 0x10 CTRL (bit 0 = acc_en, bit 1 = clear_acc W1P)
+      if ( S_AXI_WSTRB(0) = '1' ) then
+        acc_en_r <= S_AXI_WDATA(0);
+        if ( S_AXI_WDATA(1) = '1' ) then clear_acc_pulse <= '1'; end if;
+      end if;
+    when b"00101" => -- 0x14 POINT_IN (write triggers 1-clk point_valid)
+      for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
+        if ( S_AXI_WSTRB(byte_index) = '1' ) then
+          slv_reg_pt(byte_index*8+7 downto byte_index*8)
+            <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
+        end if;
+      end loop;
+      if ( S_AXI_WSTRB(0) = '1' ) then px_reg <= signed(S_AXI_WDATA(7 downto 0));
+      else                            px_reg <= signed(slv_reg_pt(7 downto 0));
+      end if;
+      if ( S_AXI_WSTRB(1) = '1' ) then py_reg <= signed(S_AXI_WDATA(15 downto 8));
+      else                            py_reg <= signed(slv_reg_pt(15 downto 8));
+      end if;
+      point_valid_pulse <= '1';
+    when others => null;
+  end case;
+end if;
+\end{maphu}

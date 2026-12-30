@@ -1,0 +1,30 @@
+\section*{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\addcontentsline{toc}{section}{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+{\setstretch{1.08}
+\subsection*{1. Kết luận}
+
+Đề tài đã hoàn thành thiết kế, đóng gói và triển khai bộ tăng tốc phần cứng K-Means 2D 4 cụm định dạng \code{int8} trên bo mạch Digilent Arty A7-35T với các kết quả định lượng nổi bật:
+
+\begin{itemize}[itemsep=1.5pt,topsep=2pt]
+\item \textbf{Mô hình toán học và lượng tử hóa chính xác:} Biểu diễn hiệu 9 bit có dấu và bình phương khoảng cách 18 bit không dấu (không tràn tại $d_{\max}^2 = 130\,050$) đạt độ khớp nhãn \textbf{120/120 (100,00\%)} so với \code{float64} và xử lý tất định điểm hòa theo thứ tự $C_0 < C_1 < C_2 < C_3$.
+\item \textbf{Kiến trúc RTL tối ưu đường ống:} Pipeline 3 tầng trong \code{kmeans\_core.vhd} rút độ sâu logic đường găng từ 16 xuống 13 mức, đóng timing ở 100\,MHz (cải thiện $\text{WNS}$ từ $-0{,}580$\,ns lên $\mathbf{+0{,}010}$\textbf{\,ns}, 0/8.025 điểm lỗi), đạt độ trễ 30\,ns và thông lượng 1 điểm/chu kỳ ở mức lõi.
+\item \textbf{Đóng gói IP và kiểm chứng đa tầng:} Gói IP \code{kmeans\_ip\_v1\_0} gồm 25 thanh ghi AXI4-Lite kèm xung W1P, vượt qua 100\% XSIM core (\code{406\,ns}) và AXI VIP (\code{errors = 0} ở \code{3.445\,ns}); toàn bộ \textbf{942 Flip-Flop} đối chiếu khớp 100\% với RTL.
+\item \textbf{Thực nghiệm bo mạch thật:} Chương trình \code{kmeans\_app.elf} (18.720\,bytes, 14,3\% BRAM) chạy qua \code{COM15} đạt 128/128 điểm chuẩn, hội tụ lặp vòng 2, khớp 6/6 điểm qua Python UART và sáng đúng 4 LED \code{LD4..LD7}, tiêu thụ chỉ 0,197\,W toàn chip (riêng IP 0,007\,W).
+\end{itemize}
+
+\subsection*{2. Hạn chế còn tồn tại}
+
+\begin{itemize}[itemsep=1.5pt,topsep=2pt]
+\item Giao tiếp AXI4-Lite polling bị giới hạn tốc độ bởi chu kỳ bus của MicroBlaze, chưa khai thác hết thông lượng 100 triệu điểm/giây của lõi pipeline.
+\item Kiến trúc cố định 2 chiều và $K = 4$ cụm để ánh xạ trực tiếp ra 4 LED; khi mở rộng số chiều hoặc số cụm cần tổng hợp lại RTL.
+\item Biên độ thiết lập sau đi dây đạt dương nhưng còn sát ($\text{WNS} = +0{,}010$\,ns) do phần bình phương 9$\times$9 bit ở Tầng 1 dùng tổ hợp \code{LUT/CARRY4}.
+\end{itemize}
+
+\subsection*{3. Hướng phát triển}
+
+\begin{itemize}[itemsep=1.5pt,topsep=2pt]
+\item Nâng cấp giao diện sang \textbf{AXI4-Stream + DMA} để nạp liên tục hàng nghìn điểm trực tiếp từ bộ nhớ vào lõi ở tốc độ 1 điểm/chu kỳ.
+\item Tách phép nhân bình phương và phép cộng hai trục ở Tầng 1 thành 2 nhịp (hoặc ánh xạ lên các khối \textbf{DSP48E1} đang trống 90/90) để nâng tần số vượt 150--200\,MHz.
+\item Tham số hóa \code{generic} theo số chiều $D$, số cụm $K$ và tích hợp bộ chia tuần tự ngay trong IP để hoàn tất pha cập nhật tâm không cần CPU.
+\end{itemize}
+}

@@ -1,0 +1,16 @@
+\begin{tikzpicture}[sodo, node distance=0.55cm and 0.65cm]
+  \node[khoi, text width=3.1cm, minimum height=1.6cm] (py)
+    {\textbf{1. Mô hình Python}\\[2pt]{\coNhan Huấn luyện float64,\\ lượng tử hóa \mh{int8},\\ xuất \mh{kmeans\_dataset.h}}};
+  \node[khoi, text width=3.1cm, minimum height=1.6cm, right=of py] (rtl)
+    {\textbf{2. Thiết kế lõi RTL}\\[2pt]{\coNhan \mh{kmeans\_core.vhd}\\ pipeline 3 tầng,\\ XSIM 7 kịch bản}};
+  \node[chinh, text width=3.1cm, minimum height=1.6cm, right=of rtl] (ip)
+    {\textbf{3. Đóng gói IP}\\[2pt]{\coNhan \mh{kmeans\_ip\_v1\_0}\\ AXI4-Lite 25 reg,\\ AXI VIP testbench}};
+  \node[khoi, text width=3.1cm, minimum height=1.6cm, right=of ip] (soc)
+    {\textbf{4. Hệ thống SoC}\\[2pt]{\coNhan MicroBlaze 100\,MHz,\\ Vitis C + UART PC,\\ bo mạch Arty A7-35T}};
+
+  \draw[dl] (py.east) -- (rtl.west);
+  \draw[dl] (rtl.east) -- (ip.west);
+  \draw[dl] (ip.east) -- (soc.west);
+
+  \draw[dk] (py.south) -- ++(0,-0.45) -| node[pos=0.25, below, nhan]{Đối chiếu 128 điểm chuẩn \& điểm hòa \mh{(-2,-61)}} (soc.south);
+\end{tikzpicture}

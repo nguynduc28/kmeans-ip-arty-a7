@@ -1,0 +1,39 @@
+\begin{tikzpicture}[sodo]
+  % Hệ trục đứng cho độ trễ (tỉ lệ: 1 cm = 2 ns => 12 ns = 6.0 cm)
+  \draw[->] (0,0) -- (0,6.2) node[above, nhan]{\textbf{Độ trễ đường găng (ns)}};
+  \draw (0,0) -- (12.8,0);
+
+  % Vạch chia và lưới ngang
+  \foreach \ns in {0,2,4,6,8,10,12} {
+    \pgfmathsetmacro{\yy}{\ns*0.5}
+    \draw[black!20, dashed] (0,\yy) -- (12.8,\yy);
+    \draw (-0.1,\yy) -- (0,\yy) node[left, nhan]{\ns};
+  }
+
+  % Đường mục tiêu T = 10.000 ns (y = 5.0 cm)
+  \draw[densely dashed, line width=1.1pt] (0,5.0) -- (12.8,5.0);
+  \node[above, nhan, fill=white, inner sep=1.5pt, align=center] at (5.7,5.12)
+    {\textbf{Mục tiêu $T = 10{,}000$\,ns}\\{\scriptsize ($f = 100$\,MHz)}};
+
+  % Cột 1: Bản 2 tầng (trước tối ưu): 10.267 ns => y = 5.134 cm
+  \filldraw[fill=black!18, draw=black, line width=.8pt] (1.1,0) rectangle (3.5,5.134);
+  \node[nhan, align=center] at (2.3, 2.55) {\textbf{16 mức logic}\\{\scriptsize (11 CARRY4 +}\\{\scriptsize 5 LUT)}};
+  \node[above, nhan, fill=white, inner sep=1.5pt] at (2.3,5.18) {\textbf{10,267\,ns}};
+  \node[below, nhan, text width=4.3cm] at (2.3,-0.15)
+    {\textbf{Pipeline 2 tầng (Trước sửa)}\\
+     WNS = $-0{,}580$\,ns (102/7.701 vi phạm)};
+
+  % Cột 2: Bản 3 tầng (sau tối ưu): Logic = 4.704 ns (y=2.352), Route = 5.226 ns (y=2.613), Tổng = 9.930 ns (y=4.965)
+  \filldraw[fill=black!10, draw=black, line width=.8pt] (8.1,0) rectangle (10.5,2.352);
+  \filldraw[fill=white, draw=black, line width=.8pt, postaction={pattern=north east lines, pattern color=black!35}]
+    (8.1,2.352) rectangle (10.5,4.965);
+
+  \node[nhan, fill=white, fill opacity=0.88, text opacity=1, inner sep=1pt] at (9.3, 1.18)
+    {\textbf{Logic: 4,704\,ns}\\{\scriptsize (47,37\%)}};
+  \node[nhan, fill=white, fill opacity=0.90, text opacity=1, inner sep=1pt] at (9.3, 3.66)
+    {\textbf{Route: 5,226\,ns}\\{\scriptsize (52,63\%)}};
+  \node[above, nhan, fill=white, inner sep=1.5pt] at (9.3,5.15) {\textbf{9,930\,ns} (13 mức)};
+  \node[below, nhan, text width=4.4cm] at (9.3,-0.15)
+    {\textbf{Pipeline 3 tầng (Đóng timing)}\\
+     WNS = $+0{,}010$\,ns (0/8.025 vi phạm)};
+\end{tikzpicture}

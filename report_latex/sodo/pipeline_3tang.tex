@@ -1,0 +1,46 @@
+\begin{tikzpicture}[sodo]
+  % Stage 1
+  \node[khoi, text width=2.45cm, minimum height=3.55cm] (s1) at (-5.1,0)
+    {\textbf{Tầng 1: $d_k^2$}\\[3pt]
+     {\coNhan song song $k=0..3$:\\[2pt]
+     $\Delta x_k = p_x - c_{xk}$\\
+     $\Delta y_k = p_y - c_{yk}$\\
+     $d_k^2 = \Delta x_k^2 + \Delta y_k^2$\\
+     (18-bit unsigned)\\[2pt]
+     13 mức logic}};
+  \thanhghi{r1}{-2.85,0}{1.28cm}{3.45cm}{\textbf{Reg S1}\\{\scriptsize \mh{dist2\_s1}}\\ {\scriptsize \mh{px/py\_s1}}\\ {\scriptsize \mh{valid\_s1}}\\ {\scriptsize (90 FF)}}
+
+  % Stage 2
+  \node[khoi, text width=2.35cm, minimum height=3.55cm] (s2) at (-0.55,0)
+    {\textbf{Tầng 2: Argmin}\\[3pt]
+     {\coNhan cây 2 mức \mh{<=}:\\[3pt]
+     $b_{01}: d_0^2 \le d_1^2$\\
+     $b_{23}: d_2^2 \le d_3^2$\\[3pt]
+     Chung kết:\\
+     $b_{01} \le b_{23}$\\
+     (ID nhỏ thắng)}};
+  \thanhghi{r2}{1.75,0}{1.35cm}{3.45cm}{\textbf{Reg S2}\\{\scriptsize \mh{win\_id\_s2}}\\ {\scriptsize \mh{win\_d\_s2}}\\ {\scriptsize \mh{dist2\_s2}}\\ {\scriptsize (110 FF)}}
+
+  % Stage 3
+  \node[chinh, text width=2.6cm, minimum height=3.55cm] (s3) at (4.2,0)
+    {\textbf{Tầng 3: Tích lũy}\\[3pt]
+     {\coNhan khi \mh{acc\_en\_s2='1'}:\\[2pt]
+     \mh{sum\_x[id]+=px}\\
+     \mh{sum\_y[id]+=py}\\
+     \mh{cnt[id]+=1}\\
+     \mh{total\_pts+=1}\\[2pt]
+     Giải mã LED\\ (513 FF ra+acc)}};
+
+  \draw[dl] (-7.6,0) -- node[nhan,above,pos=0.45]{\mh{px, py}} node[nhan,below,pos=0.45]{\mh{cx..cy}} (s1.west);
+  \draw[dl] (s1.east) -- (r1.west);
+  \draw[dl] (r1.east) -- (s2.west);
+  \draw[dl] (s2.east) -- (r2.west);
+  \draw[dl] (r2.east) -- (s3.west);
+  \draw[dl] (s3.east) -- node[nhan,above,pos=0.52]{\mh{cid, d2}} node[nhan,below,pos=0.52]{\mh{LED, sum}} (7.45,0);
+
+  \draw[dashed, black!45] (-1.98,-2.25) -- (-1.98,2.15);
+  \draw[dashed, black!45] ( 2.65,-2.25) -- ( 2.65,2.15);
+  \node[nhan] at (-5.10, 2.08) {\textbf{Chu kỳ 1 ($T_1$)}};
+  \node[nhan] at (-0.55, 2.08) {\textbf{Chu kỳ 2 ($T_2$)}};
+  \node[nhan] at ( 4.20, 2.08) {\textbf{Chu kỳ 3 ($T_3$)}};
+\end{tikzpicture}

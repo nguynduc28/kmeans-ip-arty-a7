@@ -1,0 +1,37 @@
+\begin{tikzpicture}
+\begin{axis}[
+    xbar,
+    bar width=12pt,
+    width=11.6cm,
+    height=5.6cm,
+    xmin=0,
+    xmax=0.130,
+    ymin=0.4,
+    ymax=6.6,
+    xlabel={Công suất tiêu thụ ước tính (W) — Tổng toàn chip: 0,197\,W ($T_j = 25{,}9\,^\circ\text{C}$)},
+    ytick={1,2,3,4,5,6},
+    yticklabels={
+        {Logic/Bus khác},
+        {\code{kmeans\_ip\_0}},
+        {\code{lmb\_bram} (128 KB)},
+        {\code{microblaze\_0}},
+        {Device Static},
+        {\code{clk\_wiz\_1} (MMCM)}
+    },
+    yticklabel style={font=\small},
+    xmajorgrids=true,
+    grid style=dashed,
+    nodes near coords,
+    nodes near coords style={font=\footnotesize\bfseries,/pgf/number format/fixed,/pgf/number format/precision=3},
+    point meta=x
+]
+\addplot[fill=black!22, draw=black] coordinates {
+    (0.003,1)
+    (0.007,2)
+    (0.008,3)
+    (0.011,4)
+    (0.063,5)
+    (0.106,6)
+};
+\end{axis}
+\end{tikzpicture}

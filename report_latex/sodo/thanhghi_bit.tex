@@ -1,0 +1,36 @@
+\begin{tikzpicture}[sodo]
+  % a) CENTROID / POINT_IN
+  \node[anchor=west, tdv] at (0,3.6) {a) \mh{CENTROID0..3} (\mh{0x00..0x0C}) và \mh{POINT\_IN} (\mh{0x14})};
+  \draw (0,2.35) rectangle (6.0,3.15) node[pos=.5]{Dự phòng = 0 (31:16)};
+  \draw[xam] (6.0,2.35) rectangle (10.0,3.15) node[pos=.5]{\mh{cy} / \mh{py} (\mh{int8}, 15:8)};
+  \draw[xam] (10.0,2.35) rectangle (14.0,3.15) node[pos=.5]{\mh{cx} / \mh{px} (\mh{int8}, 7:0)};
+  \node[nhan, anchor=south west] at (0.0,3.17) {31};
+  \node[nhan, anchor=south east] at (5.95,3.17) {16};
+  \node[nhan, anchor=south west] at (6.05,3.17) {15};
+  \node[nhan, anchor=south east] at (9.95,3.17) {8};
+  \node[nhan, anchor=south west] at (10.05,3.17) {7};
+  \node[nhan, anchor=south east] at (14.0,3.17) {0};
+
+  % b) CTRL
+  \node[anchor=west, tdv] at (0,1.7) {b) \mh{CTRL} (\mh{0x10})};
+  \draw (0,0.40) rectangle (8.4,1.25) node[pos=.5]{Dự phòng = 0 (31:2)};
+  \draw[xam] (8.4,0.40) rectangle (11.2,1.25) node[pos=.5, align=center]{\mh{clear\_acc}\\{\scriptsize (W1P, bit 1)}};
+  \draw[xam] (11.2,0.40) rectangle (14.0,1.25) node[pos=.5, align=center]{\mh{acc\_en}\\{\scriptsize (R/W, bit 0)}};
+  \node[nhan, anchor=south west] at (0.0,1.27) {31};
+  \node[nhan, anchor=south east] at (8.35,1.27) {2};
+  \node[nhan, anchor=south] at (9.8,1.27) {1};
+  \node[nhan, anchor=south] at (12.6,1.27) {0};
+
+  % c) RESULT
+  \node[anchor=west, tdv] at (0,-0.25) {c) \mh{RESULT} (\mh{0x18}, Chỉ đọc)};
+  \draw (0,-1.55) rectangle (7.4,-0.70) node[pos=.5]{Dự phòng = 0 (31:4)};
+  \draw[xam] (7.4,-1.55) rectangle (9.2,-0.70) node[pos=.5, align=center]{\mh{busy}\\{\scriptsize (bit 3)}};
+  \draw[xam] (9.2,-1.55) rectangle (11.2,-0.70) node[pos=.5, align=center]{\mh{valid}\\{\scriptsize (bit 2)}};
+  \draw[xam] (11.2,-1.55) rectangle (14.0,-0.70) node[pos=.5, align=center]{\mh{cluster\_id}\\{\scriptsize (1:0)}};
+  \node[nhan, anchor=south west] at (0.0,-0.68) {31};
+  \node[nhan, anchor=south east] at (7.35,-0.68) {4};
+  \node[nhan, anchor=south] at (8.3,-0.68) {3};
+  \node[nhan, anchor=south] at (10.2,-0.68) {2};
+  \node[nhan, anchor=south west] at (11.25,-0.68) {1};
+  \node[nhan, anchor=south east] at (14.0,-0.68) {0};
+\end{tikzpicture}
