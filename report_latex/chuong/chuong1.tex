@@ -4,7 +4,7 @@
 
 Thuật toán phân cụm K-Means gồm hai bước lặp lại trên toàn tập mẫu: tính khoảng cách từ điểm dữ liệu tới các tâm để chọn cụm gần nhất, sau đó cộng dồn tọa độ các điểm theo từng cụm để cập nhật tâm mới. Nếu thực hiện toàn bộ vòng lặp tính khoảng cách bình phương trên bộ xử lý mềm MicroBlaze không có khối dấu phẩy động phần cứng, chương trình phải tính tuần tự từng tâm theo từng lệnh rẽ nhánh.
 
-Việc đưa phần tính khoảng cách bình phương, tìm giá trị nhỏ nhất và cộng dồn tọa độ sang một ngoại vi phần cứng chuyên dụng giúp phần mềm chỉ cần gửi tọa độ điểm qua bus và đọc kết quả phân cụm hoặc tổng tích lũy khi cần. Phép chia trung bình để cập nhật tâm vẫn giữ ở bộ xử lý trung tâm vì thao tác này chỉ chạy bốn lần khi kết thúc mỗi vòng lặp dữ liệu, tránh phải dựng thêm bộ chia trong mạch số.
+Việc đưa phần tính khoảng cách bình phương, tìm giá trị nhỏ nhất và cộng dồn tọa độ sang một khối phần cứng riêng giúp phần mềm chỉ cần gửi tọa độ điểm qua bus và đọc kết quả phân cụm hoặc tổng tích lũy khi cần. Phép chia trung bình để cập nhật tâm vẫn giữ ở bộ xử lý trung tâm vì thao tác này chỉ chạy bốn lần khi kết thúc mỗi vòng lặp dữ liệu, tránh phải dựng thêm bộ chia trong mạch số.
 
 \subsection{Mục tiêu và phạm vi đề tài}
 
@@ -16,7 +16,7 @@ Hệ thống thử nghiệm triển khai trên FPGA Artix-7 \code{XC7A35TICSG324
 
 \hinhve{sodo_khoi_hethong}{Sơ đồ khối tổng quan hệ thống phân cụm K-Means trên Arty A7-35T}{fig:sodo_hethong}
 
-Bảng~\ref{tab:phanchia} phân định rạch ròi giữa khối phần cứng tự thiết kế, các IP có sẵn của Xilinx và phần mềm chạy trên bộ xử lý lẫn máy tính.
+Bảng~\ref{tab:phanchia} trình bày rõ vai trò giữa khối phần cứng tự thiết kế, các IP có sẵn của Xilinx và phần mềm chạy trên bộ xử lý lẫn máy tính.
 
 \begin{table}[H]
 \centering

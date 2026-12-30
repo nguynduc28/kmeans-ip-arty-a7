@@ -42,7 +42,7 @@ C3 & (65, 63) & 32 & sum\_x = 2131, sum\_y = 2077 & Điểm góc (127, 127) và 
 \end{tabularx}}
 \end{table}
 
-Cần phân biệt giữa \code{TRAINED\_CENTROIDS} học từ 120 điểm ban đầu và bài \code{Test 3} chạy cập nhật tâm trên cả 128 điểm trong phần mềm. Vì bổ sung thêm bốn điểm góc biên đối xứng nhẹ và gốc $(0,0)$, \code{Test 3} hội tụ sau 2 vòng lặp về bốn tâm \code{(-66, -61)}, \code{(66, -64)}, \code{(-66, 63)} và \code{(67, 65)}. Ngay sau khi kết thúc \code{Test 3}, chương trình nạp lại \code{TRAINED\_CENTROIDS} vào thanh ghi để dùng cho chế độ tương tác.
+Cần phân biệt giữa \code{TRAINED\_CENTROIDS} học từ 120 điểm ban đầu và bài \code{Test 3} chạy cập nhật tâm trên cả 128 điểm trong phần mềm. Vì bổ sung thêm 8 mẫu kiểm thử vào tập 120 điểm ban đầu, \code{Test 3} hội tụ sau 2 vòng lặp về bốn tâm \code{(-66, -61)}, \code{(66, -64)}, \code{(-66, 63)} và \code{(67, 65)}. Ngay sau khi kết thúc \code{Test 3}, chương trình nạp lại \code{TRAINED\_CENTROIDS} vào thanh ghi để dùng cho chế độ tương tác.
 
 \subsection{Số học cố định int8, phân tích độ rộng bit và ví dụ tính tay}
 
@@ -65,7 +65,8 @@ Do $130.050 < 131.071$, 17 bit không dấu đã đủ để lưu kết quả b�
 \dau{Tín hiệu} & \dau{Kiểu dữ liệu VHDL} & \dau{Miền giá trị thực tế} & \dau{Mục đích thiết kế} \\ \hline
 \code{px}, \code{py}, \code{cx}, \code{cy} & \code{signed(7 downto 0)} & $[-128, 127]$ & Đóng gói gọn tọa độ 2D trong 16 bit thấp thanh ghi AXI. \\ \hline
 \code{dx}, \code{dy} & \code{signed(8 downto 0)} & $[-255, 255]$ & Mở rộng 1 bit tránh tràn phép trừ ở các cặp cực trị. \\ \hline
-\code{dx\_sq}, \code{dy\_sq}, \code{dist2} & \code{unsigned(17 downto 0)} & $[0, 130.050]$ & Đồng nhất với độ rộng tích $9 \times 9$ bit, không tràn số. \\ \hline
+\code{dx\_sq}, \code{dy\_sq} & \code{unsigned(17 downto 0)} & $[0, 65.025]$ & Lưu bình phương từng hiệu tọa độ không dấu, đồng nhất độ rộng tích $9 \times 9$ bit. \\ \hline
+\code{dist2} & \code{unsigned(17 downto 0)} & $[0, 130.050]$ & Lưu tổng bình phương khoảng cách (nhỏ hơn $2^{17} - 1$), không tràn số. \\ \hline
 \code{sum\_x}, \code{sum\_y} & \code{signed(31 downto 0)} & $[-2^{31}, 2^{31}-1]$ & Khớp bus AXI 32 bit, tích lũy trên $16{,}7$ triệu điểm cực trị. \\ \hline
 \code{cnt}, \code{total\_pts} & \code{unsigned(31 downto 0)} & $[0, 2^{32}-1]$ & Đếm số điểm từng cụm và tổng số điểm hợp lệ. \\ \hline
 \end{tabularx}}
@@ -81,7 +82,7 @@ d_2^2 &= (-70 - (-64))^2 + (-60 - 61)^2 = (-6)^2 + (-121)^2 = 36 + 14.641 = 14.6
 d_3^2 &= (-70 - 65)^2 + (-60 - 63)^2 = (-135)^2 + (-123)^2 = 18.225 + 15.129 = 33.354.
 \end{aligned}
 \]
-Ở Tầng 2, nhánh đầu so sánh $d_0^2 \le d_1^2$ ($4 \le 17.960$) chọn $\text{C0}$ với $4$; nhánh sau so sánh $d_2^2 \le d_3^2$ ($14.677 \le 33.354$) chọn $\text{C2}$ với $14.677$; phép so sánh cuối $4 \le 14.677$ chọn $\text{cluster\_id} = 0$, $\text{min\_dist2} = 4$ và bật $\text{cluster\_led} = 0001$ (\code{LD4}). Kết quả tính tay này khớp hoàn toàn với giá trị mô phỏng trong \code{tb\_kmeans\_core.vhd}, thanh ghi \code{DIST2\_0..3} của \code{AXI VIP} và phản hồi qua UART trong Chương 4.
+Ở Tầng S2, nhánh đầu so sánh $d_0^2 \le d_1^2$ ($4 \le 17.960$) chọn $\text{C0}$ với $4$; nhánh sau so sánh $d_2^2 \le d_3^2$ ($14.677 \le 33.354$) chọn $\text{C2}$ với $14.677$; phép so sánh cuối $4 \le 14.677$ xác định cụm thắng là $\text{C0}$ (\code{win\_id\_s2 = 0}, \code{win\_d\_s2 = 4}). Sang Tầng S3, lõi chốt đầu ra \code{cluster\_id = 0}, \code{min\_dist2 = 4}, bật \code{result\_valid = 1} và xuất \code{cluster\_led = 0001} làm sáng đèn \code{LD4}. Kết quả tính tay này khớp với giá trị mô phỏng trong \code{tb\_kmeans\_core.vhd}, thanh ghi \code{DIST2\_0..3} của \code{AXI VIP} và phản hồi qua UART trong Chương 4.
 
 \subsection{Làm tròn cập nhật tâm và xử lý cụm rỗng}
 

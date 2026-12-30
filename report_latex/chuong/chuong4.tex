@@ -97,7 +97,7 @@ Báo cáo sau định tuyến còn 1 cảnh báo DRC (\code{CFGBVS-1}) và 13 c�
 
 \subsection{Kết quả vận hành thực tế trên bo mạch Arty A7-35T}
 
-Tệp thực thi \code{kmeans\_app.elf} sau biên dịch có kích thước $18.720\text{ byte}$ (\code{.text} $15.292\text{ B}$, \code{.data} $292\text{ B}$, \code{.bss} $3.136\text{ B}$), chiếm $14{,}3\%$ dung lượng 128 KB BRAM cục bộ. Khi nạp lên Arty A7-35T và mở cổng \code{COM15} (115.200 bps, 8N1), Vitis Serial Terminal ghi nhận kết quả 3 bài kiểm thử tự động trong Hình~\ref{fig:uart_vitis}: \code{Test 1} đạt; \code{Test 2} khớp 128/128 điểm dữ liệu tham chiếu kèm điểm hòa $(-2, -61) \rightarrow \text{C0 (4.357)}$ và đúng bốn bộ tích lũy (\code{C0: 32/-2163/-2001}, \code{C1: 31/2060/-1990}, \code{C2: 33/-2116/2011}, \code{C3: 32/2131/2077}); \code{Test 3} hội tụ sau 2 vòng về \code{(-66, -61), (66, -64), (-66, 63), (67, 65)}.
+Tổng dung lượng bộ nhớ của ba vùng \code{.text} ($15.292\text{ B}$), \code{.data} ($292\text{ B}$) và \code{.bss} ($3.136\text{ B}$) trong chương trình \code{kmeans\_app.elf} là $18.720\text{ byte}$, chiếm $14{,}3\%$ dung lượng 128 KB BRAM cục bộ. Khi nạp lên Arty A7-35T và mở cổng \code{COM15} (115.200 bps, 8N1), Vitis Serial Terminal ghi nhận kết quả 3 bài kiểm thử tự động trong Hình~\ref{fig:uart_vitis}: \code{Test 1} đạt; \code{Test 2} khớp 128/128 điểm dữ liệu tham chiếu kèm điểm hòa $(-2, -61) \rightarrow \text{C0 (4.357)}$ và đúng bốn bộ tích lũy (\code{C0: 32/-2163/-2001}, \code{C1: 31/2060/-1990}, \code{C2: 33/-2116/2011}, \code{C3: 32/2131/2077}); \code{Test 3} hội tụ sau 2 vòng về \code{(-66, -61), (66, -64), (-66, 63), (67, 65)}.
 
 \hinhanh{uart_vitis_autotest.png}{Nhật ký 3 bài kiểm thử tự động trên Vitis Serial Terminal ở cổng COM15}{fig:uart_vitis}{0.52\textwidth}
 
