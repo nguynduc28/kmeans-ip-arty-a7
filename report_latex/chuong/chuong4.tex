@@ -8,9 +8,11 @@ Môi trường kiểm thử độc lập \code{tb\_kmeans\_core.vhd} kiểm tra 
 
 Trong phép thử nạp liên tiếp 8 điểm, tín hiệu \code{point\_valid} được duy trì ở mức cao trong 8 chu kỳ xung nhịp. Bộ đếm \code{total\_pts} tăng từ 1 đến 8. Sau khi xử lý xong lô dữ liệu, cụm 0 có \code{cnt0 = 2}, \code{sum\_x0 = -148} và \code{sum\_y0 = -130}. Khi \code{clear\_acc} được kích hoạt, các thanh ghi tích lũy và cờ \code{result\_valid} trở về 0. Tại thời điểm 406 ns, cửa sổ Tcl Console hiển thị \code{KMEANS\_CORE\_TB\_ALL\_PASSED}.
 
-Tiếp theo, toàn bộ khối đóng gói \code{kmeans\_ip\_0} được nối với bộ giả lập Master \code{AXI Verification IP}~\cite{pg267} trong \code{kmeans\_ip\_tb.sv} (Hình~\ref{fig:xsim_vip}). Mô phỏng chạy đến mốc 3.445 ns với 0 lỗi giao thức và tất cả phản hồi đạt \code{XIL\_AXI\_RESP\_OKAY}. Khi ghi \code{CTRL = 0x02} (\code{acc\_en = 0}, \code{clear\_acc = 1}), bit 1 tự xóa về 0 khi đọc lại và phép suy luận điểm $(-70, -60)$ trả đúng bốn thanh ghi khoảng cách \code{DIST2\_0..3 = (4, 17960, 14677, 33354)} trùng với kết quả tính tay mà không làm thay đổi \code{TOTAL\_PTS}. Sau đó, bài thử bật \code{acc\_en = 1} nạp lô 8 điểm riêng của bộ kiểm thử AXI VIP qua bus và xác nhận đầy đủ 12 thanh ghi tích lũy trước khi xóa về 0. Bảng~\ref{tab:sim_all} tóm tắt các kịch bản mô phỏng của hai bài kiểm thử.
+Tiếp theo, toàn bộ khối đóng gói \code{kmeans\_ip\_0} được nối với bộ giả lập Master \code{AXI Verification IP}~\cite{pg267} như sơ đồ Hình~\ref{fig:axi_vip_bd} và mô phỏng trong \code{kmeans\_ip\_tb.sv} (Hình~\ref{fig:xsim_vip}). Mô phỏng chạy đến mốc 3.445 ns với 0 lỗi giao thức và tất cả phản hồi đạt \code{XIL\_AXI\_RESP\_OKAY}. Khi ghi \code{CTRL = 0x02} (\code{acc\_en = 0}, \code{clear\_acc = 1}), bit 1 tự xóa về 0 khi đọc lại và phép suy luận điểm $(-70, -60)$ trả đúng bốn thanh ghi khoảng cách \code{DIST2\_0..3 = (4, 17960, 14677, 33354)} trùng với kết quả tính tay mà không làm thay đổi \code{TOTAL\_PTS}. Sau đó, bài thử bật \code{acc\_en = 1} nạp lô 8 điểm riêng của bộ kiểm thử AXI VIP qua bus và xác nhận đầy đủ 12 thanh ghi tích lũy trước khi xóa về 0. Bảng~\ref{tab:sim_all} tóm tắt các kịch bản mô phỏng của hai bài kiểm thử.
 
-\hinhanh{xsim_axi_vip_waveform.png}{Mô phỏng kiểm chứng toàn IP qua giao diện AXI4-Lite bằng AXI VIP}{fig:xsim_vip}{0.86\textwidth}
+\hinhanh{vivado_axi_vip_bd.png}{Kết nối AXI Verification IP với khối kmeans\_ip\_0 trong Vivado}{fig:axi_vip_bd}{0.82\textwidth}
+
+\hinhanh{xsim_axi_vip_waveform.png}{Mô phỏng kiểm chứng toàn IP qua giao diện AXI4-Lite bằng AXI VIP}{fig:xsim_vip}{0.84\textwidth}
 
 \begin{table}[H]
 \centering
@@ -162,7 +164,7 @@ Bảng~\ref{tab:summary_verify} tổng hợp lại các nội dung đã kiểm c
 \dau{Hạng mục} & \dau{Kết quả ghi nhận} & \dau{Minh chứng} \\ \hline
 Mô hình Python 2D & Hội tụ 2 vòng trên 120 điểm; lượng tử hóa giữ 120/120 nhãn và tạo 128 điểm tham chiếu. & Hình~\ref{fig:py_clusters} và Bảng~\ref{tab:dataset}. \\ \hline
 Lõi \code{kmeans\_core} & Độ trễ 3 chu kỳ, nạp 1 điểm/clk trong lô 8 điểm, xử lý hòa C0 và \code{clear\_acc}. & Hình~\ref{fig:xsim_core} và Bảng~\ref{tab:sim_all}. \\ \hline
-Giao diện AXI4-Lite & Vượt qua kịch bản AXI VIP đọc ghi, \code{acc\_en=0} và tích lũy 8 điểm với 0 lỗi. & Hình~\ref{fig:xsim_vip} và Bảng~\ref{tab:sim_all}. \\ \hline
+Giao diện AXI4-Lite & Vượt qua kịch bản AXI VIP đọc ghi, \code{acc\_en=0} và tích lũy 8 điểm với 0 lỗi. & Hình~\ref{fig:axi_vip_bd}, Hình~\ref{fig:xsim_vip} và Bảng~\ref{tab:sim_all}. \\ \hline
 Triển khai trên FPGA & Dùng 2.890 LUT, 2.322 Slice Reg; \code{WNS = +0,010 ns} ở 100 MHz, 0/8.025 vi phạm setup. & Hình~\ref{fig:summary}, Hình~\ref{fig:timing}, Bảng~\ref{tab:res} và Bảng~\ref{tab:sta}. \\ \hline
 Vận hành trên Arty A7 & Khớp 128/128 điểm ở Test 2, hội tụ 2 vòng ở Test 3, 6/6 điểm UART khớp Python, sáng đúng LED. & Hình~\ref{fig:uart_vitis}, Hình~\ref{fig:uart_pc}, Hình~\ref{fig:kit_leds} và Bảng~\ref{tab:uart6}. \\ \hline
 \end{tabularx}}
