@@ -12,7 +12,7 @@
 ## Video Demo Thực Tế (Google Drive)
 
 > **Link xem video vận hành trên bo mạch Arty A7-35T:**  
-> [▶ Xem Video Demo trên Google Drive *(cập nhật link chia sẻ tại đây sau khi tải video lên)*](https://drive.google.com/file/d/YOUR_VIDEO_ID/view?usp=sharing)
+> [▶ Xem Video Demo trên Google Drive (Demo_Kmeans_IP_ArtyA7_DT070111.mp4)](https://drive.google.com/file/d/1XGkju2WX-nug1PyULNJP0J87h8t6D6v_/view?usp=drivesdk)
 
 Nội dung kiểm chứng trong video demo:
 1. Nạp bitstream và chương trình `kmeans_app.elf` lên Arty A7-35T qua Vitis 2022.2.
