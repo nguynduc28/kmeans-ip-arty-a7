@@ -1,59 +1,52 @@
 \begin{tikzpicture}[sodo]
-  % Lưu đồ chương trình điều khiển trên MicroBlaze (chuẩn nét đậm đen trắng)
+  % Lưu đồ chương trình điều khiển trên MicroBlaze (chuẩn nét đậm đen trắng, vòng lặp liên tục)
   \node[fcstart] (start) at (0, 0) {Bắt đầu};
 
-  \node[fcproc, text width=6.6cm] (init) at (0, -1.25)
+  \node[fcproc, text width=6.6cm] (init) at (0, -1.15)
     {Khởi tạo GPIO nút nhấn (BTN0..BTN3), cổng UART\\115200 bps và hiển thị tiêu đề chương trình};
 
-  \node[fcproc, text width=6.6cm] (tests) at (0, -2.75)
-    {Thực hiện tự kiểm chứng khi khởi động: Test 1 (SelfTest),\\Test 2 (128 điểm vàng) và Test 3 (Cập nhật tâm trên chip)};
+  \node[fcproc, text width=6.6cm] (tests) at (0, -2.45)
+    {Chạy tự kiểm tra khởi động: Test 1 (SelfTest),\\Test 2 (128 điểm tham chiếu) và Test 3 (Cập nhật tâm)};
 
-  \node[fcproc, text width=6.6cm] (restore) at (0, -4.25)
+  \node[fcproc, text width=6.6cm] (restore) at (0, -3.75)
     {Nạp lại TRAINED\_CENTROIDS, xóa bộ tích lũy\\và in hướng dẫn lệnh lên cửa sổ UART};
 
-  \node[fcdec, text width=3.2cm] (duart) at (0, -6.20)
+  \node[fcdec, text width=3.1cm] (duart) at (0, -5.55)
     {UART có dữ liệu?};
+  \node[fcproc, text width=3.9cm] (uartdo) at (5.05, -5.55)
+    {Xử lý lệnh: cặp <x y> để phân cụm;\\ký tự r, u hoặc s chạy test / in tổng};
 
-  \node[fcproc, text width=3.9cm] (uartdo) at (5.15, -6.20)
-    {Xử lý lệnh: cặp <x y> để phân cụm;\\ký tự r, u hoặc s để chạy test / in tổng};
-
-  \node[fcdec, text width=3.2cm] (db0) at (0, -8.65)
+  \node[fcdec, text width=3.1cm] (db0) at (0, -7.80)
     {Nhấn BTN0?};
-
-  \node[fcproc, text width=3.9cm] (b0do) at (5.15, -8.65)
+  \node[fcproc, text width=3.9cm] (b0do) at (5.05, -7.80)
     {Chạy lại Test 1, Test 2, Test 3\\và gửi kết quả ra cổng UART};
 
-  \node[fcdec, text width=3.2cm] (db1) at (0, -11.00)
+  \node[fcdec, text width=3.1cm] (db1) at (0, -10.00)
     {Nhấn BTN1?};
-
-  \node[fcproc, text width=3.9cm] (b1do) at (5.15, -11.00)
+  \node[fcproc, text width=3.9cm] (b1do) at (5.05, -10.00)
     {Chọn điểm tiếp theo trong 5 điểm\\mẫu, phân cụm và đổi LED LD4..LD7};
 
-  \node[fcproc, text width=5.6cm] (wait) at (0, -13.25)
-    {Tạo trễ chống dội 10 ms và quay lại vòng giám sát};
+  \node[fcproc, text width=5.6cm] (wait) at (0, -12.05)
+    {Tạo trễ 10 ms (usleep) trước chu kỳ quét mới};
 
-  \node[fcstart] (stop) at (0, -14.55) {Kết thúc};
-
-  % Luồng chính (nhãn Không nằm trên điểm nối nhánh ngang)
+  % Luồng chính
   \draw[fcarr] (start) -- (init);
   \draw[fcarr] (init) -- (tests);
   \draw[fcarr] (tests) -- (restore);
   \draw[fcarr] (restore) -- (duart);
 
-  \draw[fcarr] (duart.south) -- node[fclbl, pos=0.24, right=2pt, fill=white, inner sep=1pt]{Không} (db0.north);
+  \draw[fcarr] (duart.south) -- node[fclbl, pos=0.22, right=2pt, fill=white, inner sep=1pt]{Không} (db0.north);
   \draw[fcarr] (duart.east) -- node[fclbl, above=1.5pt]{Có} (uartdo.west);
-  \draw[fcarr] (uartdo.south) |- (0, -7.65);
+  \draw[fcarr] (uartdo.south) |- (0, -6.90);
 
-  \draw[fcarr] (db0.south) -- node[fclbl, pos=0.24, right=2pt, fill=white, inner sep=1pt]{Không} (db1.north);
+  \draw[fcarr] (db0.south) -- node[fclbl, pos=0.22, right=2pt, fill=white, inner sep=1pt]{Không} (db1.north);
   \draw[fcarr] (db0.east) -- node[fclbl, above=1.5pt]{Có} (b0do.west);
-  \draw[fcarr] (b0do.south) |- (0, -10.05);
+  \draw[fcarr] (b0do.south) |- (0, -9.15);
 
-  \draw[fcarr] (db1.south) -- node[fclbl, pos=0.24, right=2pt, fill=white, inner sep=1pt]{Không} (wait.north);
+  \draw[fcarr] (db1.south) -- node[fclbl, pos=0.22, right=2pt, fill=white, inner sep=1pt]{Không} (wait.north);
   \draw[fcarr] (db1.east) -- node[fclbl, above=1.5pt]{Có} (b1do.west);
-  \draw[fcarr] (b1do.south) |- (0, -12.40);
+  \draw[fcarr] (b1do.south) |- (0, -11.30);
 
-  \draw[fcarr] (wait) -- (stop);
-
-  % Nhánh vòng lặp quay lại giám sát
-  \draw[fcarr] (wait.west) -- (-4.75, -13.25) |- (0, -5.08);
+  % Vòng lặp polling vô hạn quay lại kiểm tra UART
+  \draw[fcarr] (wait.west) -- (-4.65, -12.05) |- (0, -4.55);
 \end{tikzpicture}

@@ -16,7 +16,7 @@
 
 Nội dung kiểm chứng trong video demo:
 1. Nạp bitstream và chương trình `kmeans_app.elf` lên Arty A7-35T qua Vitis 2022.2.
-2. Quan sát 3 bài tự kiểm tra khi khởi động trên Vitis Serial Terminal (`COM15`, `115200 bps`): `Reg SelfTest`, đối chiếu `128/128` điểm vàng (bao gồm điểm hòa `(-2, -61)`) và hội tụ cập nhật tâm trên chip sau 2 vòng lặp.
+2. Quan sát 3 bài tự kiểm tra khi khởi động trên Vitis Serial Terminal (`COM15`, `115200 bps`): `Reg SelfTest`, đối chiếu `128/128` điểm dữ liệu tham chiếu (bao gồm điểm hòa `(-2, -61)`) và hội tụ cập nhật tâm trên chip sau 2 vòng lặp.
 3. Gửi tọa độ trực tiếp qua `pc_uart_demo.py --port COM15 --send-batch` và bấm `BTN1` trên bo mạch để chuyển cụm hiển thị trực tiếp lên 4 đèn đơn `LD4..LD7`.
 
 ---
@@ -48,7 +48,7 @@ Khối `kmeans_ip` thực hiện bước **gán cụm gần nhất trong $K = 4$
 
 | Hạng mục | Kết quả ghi nhận | Nguồn kiểm chứng |
 | :--- | :--- | :--- |
-| **Mô hình Python (`seed=42`)** | Hội tụ sau 2 vòng; lượng tử hóa `int8` giữ `120/120` nhãn chuẩn (`100%`) | `python/train_kmeans.py` |
+| **Mô hình Python (`seed=42`)** | Hội tụ sau 2 vòng; lượng tử hóa `int8` giữ `120/120` nhãn trên tập thử | `python/train_kmeans.py` |
 | **Mô phỏng lõi VHDL (XSim)** | `KMEANS_CORE_TB_ALL_PASSED` (độ trễ 3 clk, nạp 1 điểm/clk, hòa `(-2,-61)->C0`) | `tb/tb_kmeans_core.vhd` |
 | **Mô phỏng AXI VIP (XSim)** | `KMEANS_IP_AXI_VIP_ALL_PASSED` (`errors=0` tới `3.445 ns`, khóa `acc_en=0`) | `tb/kmeans_ip_tb.sv` |
 | **Tài nguyên IP (`kmeans_ip_0`)** | `1.465 LUT`, `942 FF` (`933 FDRE` + `9 FDSE`), `213 CARRY4`, `0 DSP`, `0 BRAM` | `reports/design_1_kmeans_ip_0_0_utilization_synth.rpt` |

@@ -1,57 +1,67 @@
 \begin{tikzpicture}[sodo]
-  % Lưu đồ lõi phần cứng kmeans_core (chuẩn nét đậm đen trắng)
-  \node[fcstart] (start) at (0, 0) {Bắt đầu};
+  % Lưu đồ xử lý đồng bộ theo cạnh lên clock của lõi kmeans_core (chuẩn nét đậm đen trắng)
+  \node[fcstart] (start) at (0, 0) {Chờ cạnh lên xung clock (clk)};
 
-  \node[fcproc, text width=6.2cm] (rst) at (0, -1.35)
-    {Khởi tạo khi reset: xóa sum\_x, sum\_y, cnt = 0,\\total\_pts = 0, valid\_out = 0};
+  \node[fcdec, text width=2.7cm] (drst) at (0, -1.70)
+    {rst\_n = 0?};
+  \node[fcproc, text width=4.05cm] (rstdo) at (4.70, -1.70)
+    {Xóa toàn bộ thanh ghi S1, S2, S3,\\LED và bộ tích lũy về 0};
 
-  \node[fcdec, text width=3.0cm] (dclr) at (0, -3.15)
+  \node[fcdec, text width=2.8cm] (dclr) at (0, -3.80)
     {clear\_acc = 1?};
+  \node[fcproc, text width=4.05cm] (clrdo) at (4.70, -3.80)
+    {Xóa valid\_s1, valid\_s2, result\_valid,\\LED và 4 bộ tích lũy về 0};
 
-  \node[fcproc, text width=3.7cm] (clrdo) at (5.15, -3.15)
-    {Xóa trắng 4 bộ tích lũy,\\giữ valid\_out = 0};
+  % Ba tầng pipeline xử lý đồng thời trong cùng cạnh lên clk trên dữ liệu qua các chu kỳ
+  \node[fcproc, text width=3.95cm, minimum height=3.15cm] (s1) at (-4.65, -7.55)
+    {Tầng S1 (điểm mới)\\[4pt]
+     {\sffamily\fontsize{7.8}{9.8}\selectfont
+     Nếu point\_valid = 1:\\
+     tính 4 d\_k\textsuperscript{2} = dx\_k\textsuperscript{2} + dy\_k\textsuperscript{2},\\
+     đặt valid\_s1 = 1.\\
+     Nếu point\_valid = 0:\\
+     đặt valid\_s1 = 0.}};
 
-  \node[fcdec, text width=3.0cm] (dval) at (0, -5.65)
-    {point\_valid = 1?};
+  \node[fcproc, text width=3.95cm, minimum height=3.15cm] (s2) at (0, -7.55)
+    {Tầng S2 (từ S1 trước đó)\\[4pt]
+     {\sffamily\fontsize{7.8}{9.8}\selectfont
+     Nếu valid\_s1 = 1:\\
+     so sánh cây <= chọn cụm\\
+     nhỏ nhất (C0 < C1 < C2 < C3),\\
+     đặt valid\_s2 = 1.\\
+     Ngược lại: valid\_s2 = 0.}};
 
-  \node[fcproc, text width=6.6cm] (s1) at (0, -7.65)
-    {Tầng 1: Tính song song dx\_k, dy\_k (9 bit)\\và d\_k\textsuperscript{2} = dx\_k\textsuperscript{2} + dy\_k\textsuperscript{2} (18 bit) cho k = 0..3};
+  \node[fcproc, text width=3.95cm, minimum height=3.15cm] (s3) at (4.65, -7.55)
+    {Tầng S3 (từ S2 trước đó)\\[4pt]
+     {\sffamily\fontsize{7.8}{9.8}\selectfont
+     Nếu valid\_s2 = 1:\\
+     xuất cluster\_id, min\_dist2,\\
+     result\_valid = 1 và LED;\\
+     nếu acc\_en\_s2 = 1 thì cộng\\
+     sum\_x, sum\_y, cnt, total\_pts.}};
 
-  \node[fcproc, text width=6.6cm] (s2) at (0, -9.35)
-    {Tầng 2: Cây so sánh <= tìm khoảng cách nhỏ nhất,\\ưu tiên chỉ số nhỏ (C0 < C1 < C2 < C3)};
-
-  \node[fcdec, text width=3.1cm] (dacc) at (0, -11.20)
-    {acc\_en\_s2 = 1?};
-
-  \node[fcproc, text width=3.8cm] (accdo) at (5.15, -11.20)
-    {Cộng dồn sum\_x[id], sum\_y[id],\\tăng cnt[id] và total\_pts lên 1};
-
-  \node[fcproc, text width=6.6cm] (s3) at (0, -13.55)
-    {Tầng 3: Chốt cluster\_id, min\_dist2, bật valid\_out = 1\\và xuất mã one-hot ra cluster\_led (LD4..LD7)};
-
-  \node[fcproc, text width=5.6cm] (cont) at (0, -15.15)
-    {Chờ cạnh lên xung clock kế tiếp};
-
-  \node[fcstart] (stop) at (0, -16.50) {Kết thúc};
-
-  % Luồng chính (nhãn Không tách hẳn phía trên đường gộp ngang)
-  \draw[fcarr] (start) -- (rst);
-  \draw[fcarr] (rst) -- (dclr);
-  \draw[fcarr] (dclr.south) -- node[fclbl, pos=0.28, right=2pt, fill=white, inner sep=1pt]{Không} (dval.north);
+  % Nhánh kiểm tra reset & clear_acc (nhãn Không cách hẳn thanh chia ngang)
+  \draw[fcarr] (start.south) -- (drst.north);
+  \draw[fcarr] (drst.east) -- node[fclbl, above=1.5pt]{Có} (rstdo.west);
+  \draw[fcarr] (drst.south) -- node[fclbl, pos=0.45, right=2pt]{Không} (dclr.north);
   \draw[fcarr] (dclr.east) -- node[fclbl, above=1.5pt]{Có} (clrdo.west);
-  \draw[fcarr] (clrdo.south) |- (0, -4.60);
 
-  \draw[fcarr] (dval.south) -- node[fclbl, right=2pt]{Có} (s1.north);
-  \draw[fcarr] (s1) -- (s2);
-  \draw[fcarr] (s2) -- (dacc);
-  \draw[fcarr] (dacc.south) -- node[fclbl, pos=0.26, right=2pt, fill=white, inner sep=1pt]{Không} (s3.north);
-  \draw[fcarr] (dacc.east) -- node[fclbl, above=1.5pt]{Có} (accdo.west);
-  \draw[fcarr] (accdo.south) |- (0, -12.60);
+  % Chia xuống đồng thời 3 tầng pipeline (cùng một chu kỳ xung nhịp)
+  \draw[line width=1.1pt] (dclr.south) -- node[fclbl, pos=0.45, right=2pt]{Không} (0, -5.35);
+  \draw[line width=1.1pt] (-4.65, -5.35) -- (4.65, -5.35);
+  \draw[fcarr] (-4.65, -5.35) -- (s1.north);
+  \draw[fcarr] (0, -5.35) -- (s2.north);
+  \draw[fcarr] (4.65, -5.35) -- (s3.north);
 
-  \draw[fcarr] (s3) -- (cont);
-  \draw[fcarr] (cont) -- (stop);
+  % Gom đầu ra 3 tầng về vòng chờ cạnh lên clk kế tiếp (nhánh trái)
+  \draw[line width=1.1pt] (s1.south) -- (-4.65, -9.65);
+  \draw[line width=1.1pt] (s2.south) -- (0, -9.65);
+  \draw[line width=1.1pt] (s3.south) -- (4.65, -9.65);
+  \draw[line width=1.1pt] (-4.65, -9.65) -- (4.65, -9.65);
+  \draw[fcarr] (0, -9.65) -- (-7.20, -9.65) |- (0, -0.78);
 
-  % Nhánh vòng lặp khi rảnh hoặc kết thúc chu kỳ
-  \draw[fcarr] (dval.west) -- node[fclbl, above=1.5pt]{Không} (-5.2, -5.65) |- (0, -2.18);
-  \draw[fcarr] (cont.west) -- (-5.8, -15.15) |- (0, -2.18);
+  % Nhánh reset và clear_acc quay trực tiếp về chờ cạnh lên clk kế tiếp (nhánh phải)
+  \draw[line width=1.1pt] (clrdo.east) -- (7.25, -3.80);
+  \draw[fcarr] (rstdo.east) -- (7.25, -1.70) |- (0, -0.78);
+  \draw[line width=1.1pt] (7.25, -3.80) -- (7.25, -1.70);
 \end{tikzpicture}

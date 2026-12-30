@@ -1,44 +1,41 @@
-\begin{thebibliography}{9}
+\begin{thebibliography}{8}
 \addcontentsline{toc}{section}{TÀI LIỆU THAM KHẢO}
 
 \bibitem{lloyd}
-Stuart P. Lloyd, \textit{Least Squares Quantization in PCM}, IEEE Transactions on Information Theory, tập 28, số 2, trang 129–137, 1982. Nguồn gốc hai pha gán cụm và cập nhật tâm trong thuật toán K-Means chuẩn.
-
-\bibitem{jacob}
-Jacob T. Jackson và cộng sự, \textit{Hardware Acceleration of K-Means Clustering on FPGA}, Tài liệu tham khảo hướng dẫn thiết kế hệ thống phân cụm bằng kiến trúc đường ống cố định trên FPGA.
+Stuart P. Lloyd, \textit{Least Squares Quantization in PCM}, IEEE Transactions on Information Theory, tập 28, số 2, trang 129–137, 1982. Nguồn gốc hai pha gán cụm và cập nhật tâm của thuật toán K-Means.
 
 \bibitem{axi}
-Arm Limited, \textit{AMBA AXI and ACE Protocol Specification}, mã tài liệu IHI 0022H, 2021. Các quy tắc bắt tay VALID/READY trên năm kênh và mã phản hồi OKAY của giao tiếp AXI4-Lite.
+Arm Limited, \textit{AMBA AXI and ACE Protocol Specification}, mã tài liệu IHI 0022H, 2021. Quy tắc bắt tay VALID/READY trên năm kênh và phản hồi giao dịch AXI4-Lite.
 
 \bibitem{ug1118}
-AMD Xilinx, \textit{Vivado Design Suite User Guide: Creating and Packaging Custom IP}, mã tài liệu UG1118 (v2022.2), 2022. Quy trình đóng gói khối RTL VHDL kèm giao diện AXI4-Lite Slave để tích hợp vào Block Design.
+AMD Xilinx, \textit{Vivado Design Suite User Guide: Creating and Packaging Custom IP}, UG1118 (v2022.2), 2022. Quy trình đóng gói khối RTL VHDL kèm giao diện AXI4-Lite Slave.
 
 \bibitem{pg267}
-AMD Xilinx, \textit{AXI Verification IP v1.1 LogiCORE IP Product Guide}, mã tài liệu PG267, 2022. Cách cấu hình và gọi các hàm ghi đọc trên bus AXI4-Lite trong mô phỏng SystemVerilog.
+AMD Xilinx, \textit{AXI Verification IP v1.1 LogiCORE IP Product Guide}, PG267, 2022. Cấu hình Master AXI VIP kiểm chứng giao thức bus trong SystemVerilog.
 
 \bibitem{ug984}
-AMD Xilinx, \textit{MicroBlaze Processor Reference Guide}, mã tài liệu UG984 (v2022.2), 2022. Tổ chức bus bộ nhớ cục bộ LMB và vùng ánh xạ ngoại vi AXI trên bộ xử lý mềm 32 bit.
+AMD Xilinx, \textit{MicroBlaze Processor Reference Guide}, UG984 (v2022.2), 2022. Kiến trúc bộ xử lý mềm 32 bit, bus LMB BRAM và vùng địa chỉ ngoại vi AXI.
 
 \bibitem{ug474}
-AMD Xilinx, \textit{7 Series FPGAs Configurable Logic Block User Guide}, mã tài liệu UG474, 2016. Cấu trúc phần tử LUT6, thanh ghi FDRE/FDSE và chuỗi nhớ nhanh CARRY4 trong dòng Artix-7.
+AMD Xilinx, \textit{7 Series FPGAs Configurable Logic Block User Guide}, UG474, 2016. Cấu trúc phần tử LUT6, Flip-Flop FDRE/FDSE và chuỗi nhớ nhanh CARRY4 trên Artix-7.
 
 \bibitem{ug906}
-AMD Xilinx, \textit{Vivado Design Suite User Guide: Design Analysis and Closure Techniques}, mã tài liệu UG906 (v2022.2), 2022. Phương pháp phân tích đường găng, tính độ dư WNS và cân bằng mức logic để đóng định thời.
+AMD Xilinx, \textit{Vivado Design Suite User Guide: Design Analysis and Closure Techniques}, UG906 (v2022.2), 2022. Phân tích đường găng, tính độ dư WNS và cân bằng mức logic định thời.
 
 \bibitem{arty}
-Digilent Inc., \textit{Arty A7 Reference Manual}, Revision D, 2023. Sơ đồ chân xung nhịp 100 MHz tại E3, bốn nút nhấn BTN0..BTN3, bốn đèn LED đơn LD4..LD7 và cầu USB-UART trên bo mạch.
+Digilent Inc., \textit{Arty A7 Reference Manual}, Revision D, 2023. Sơ đồ chân clock 100 MHz tại E3, nút nhấn BTN0..BTN3, đèn LED LD4..LD7 và USB-UART.
 \end{thebibliography}
 
 \subsection*{Mã nguồn và kết quả thực nghiệm của đề tài}
 \addcontentsline{toc}{subsection}{Mã nguồn và kết quả thực nghiệm của đề tài}
 
-\noindent\begin{tabular}{@{}m{2.4cm}@{\hspace{0.55cm}}m{\dimexpr\textwidth-2.95cm\relax}@{}}
-{\hypersetup{urlcolor=black}\qrcode[height=2.1cm]{\RepoURL}}
+\noindent\begin{tabular}{@{}m{2.2cm}@{\hspace{0.5cm}}m{\dimexpr\textwidth-2.7cm\relax}@{}}
+{\hypersetup{urlcolor=black}\qrcode[height=1.95cm]{\RepoURL}}
 &
 {\raggedright
 \textbf{GitHub} {\small\url{\RepoURL}}\par\smallskip
-Tác giả: Nguyễn Trung Đức (DT070111). Lưu trữ toàn bộ mã RTL VHDL (kmeans\_core.vhd, kmeans\_ip\_v1\_0\_S00\_AXI.vhd), gói trình điều khiển (kmeans\_ip.h), hai bộ kiểm thử (tb\_kmeans\_core.vhd, kmeans\_ip\_tb.sv), chương trình nhúng (main.c, kmeans\_dataset.h), kịch bản Python (train\_kmeans.py, pc\_uart\_demo.py) và tệp ràng buộc chân (arty\_a7\_35.xdc).}
+\small Tác giả: Nguyễn Trung Đức (DT070111). Lưu trữ mã RTL VHDL (kmeans\_core.vhd, kmeans\_ip\_v1\_0\_S00\_AXI.vhd), trình điều khiển (kmeans\_ip.h), kiểm thử (tb\_kmeans\_core.vhd, kmeans\_ip\_tb.sv), phần mềm nhúng (main.c, kmeans\_dataset.h), kịch bản Python (train\_kmeans.py, pc\_uart\_demo.py) và tệp ràng buộc (arty\_a7\_35.xdc).}
 \end{tabular}
 
-\medskip
-\noindent Toàn bộ hình ảnh mô phỏng và số liệu thực nghiệm trong Chương 3 và Chương 4 được ghi nhận trực tiếp từ công cụ Vivado và XSim 2022.2, kết hợp nhật ký UART và ảnh chụp vận hành trên bo mạch Arty A7-35T thật. Các sơ đồ khối và lưu đồ thuật toán trong báo cáo được dựng bằng TikZ đối chiếu trực tiếp từ mã nguồn thực tế của đề tài.
+\smallskip
+\noindent\small Hình ảnh mô phỏng và số liệu thực nghiệm trong Chương 3 và Chương 4 trích trực tiếp từ Vivado/XSim 2022.2 cùng bo mạch Arty A7-35T; các sơ đồ và lưu đồ được dựng bằng TikZ đối chiếu từ mã nguồn.

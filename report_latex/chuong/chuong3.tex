@@ -2,141 +2,101 @@
 
 \subsection{Tích hợp hệ thống trên Vivado}
 
-Hệ thống nhúng được xây dựng trên Vivado 2022.2 dưới dạng Block Design \code{design\_1.bd} cho chíp FPGA Artix-7 \code{XC7A35TICSG324-1L} trên bo mạch Arty A7-35T~\cite{arty}, minh họa ở Hình~\ref{fig:bd}. Bộ xử lý mềm \code{microblaze\_0} kết nối trực tiếp bộ nhớ cục bộ BRAM dung lượng 128 KB thông qua hai kênh LMB riêng cho lệnh và dữ liệu~\cite{ug984}, đồng thời giao tiếp với các ngoại vi qua cầu chuyển mạch \code{axi\_interconnect}. Ngoài khối tính toán chuyên dụng \code{kmeans\_ip\_0}, hệ thống tích hợp khối gỡ lỗi \code{mdm\_1}, khối cổng nối tiếp \code{axi\_uartlite\_0} chạy ở 115.200 bps và khối \code{axi\_gpio\_0} nối tới bốn nút nhấn trên bo mạch.
+Hệ thống phần cứng được lắp ghép trên Vivado 2022.2 qua sơ đồ khối \code{design\_1.bd} cho chip Artix-7 \code{XC7A35TICSG324-1L} trên bo mạch Arty A7-35T~\cite{arty}, minh họa ở Hình~\ref{fig:bd}. Trong thiết kế này, các IP có sẵn của Xilinx gồm bộ xử lý mềm \code{microblaze\_0}, hai đường bus bộ nhớ cục bộ \code{ilmb\_v10}/\code{dlmb\_v10} nối tới 128 KB \code{lmb\_bram}~\cite{ug984}, cầu nối \code{axi\_interconnect}, khối gỡ lỗi \code{mdm\_1}, khối nối tiếp \code{axi\_uartlite\_0} (115.200 bps), khối đọc nút nhấn \code{axi\_gpio\_0}, khối tạo xung \code{clk\_wiz\_1} và khối đồng bộ reset \code{rst\_clk\_wiz\_1\_100M}. Khối IP tự thiết kế duy nhất do sinh viên xây dựng là \code{kmeans\_ip\_0} ghép vào nhánh ngoại vi AXI4-Lite.
 
-\hinhanh{vivado_block_design.jpg}{Block Design của hệ thống MicroBlaze và kmeans\_ip\_0 trên Vivado}{fig:bd}{0.95\textwidth}
+\hinhanh{vivado_block_design.jpg}{Block Design hệ thống MicroBlaze và khối tự thiết kế kmeans\_ip\_0 trên Vivado}{fig:bd}{0.88\textwidth}
 
-Mạng phân phối xung nhịp và đặt lại hệ thống được thể hiện trong Hình~\ref{fig:clkrst}. Tín hiệu dao động thạch anh 100 MHz từ chân \code{E3} đi qua khối \code{clk\_wiz\_1} tạo thành xung đồng bộ chung 100 MHz cấp cho toàn bộ bộ xử lý, cầu AXI và lõi \code{kmeans\_ip\_0}. Do nút nhấn reset trên bo mạch Arty A7-35T tích cực ở mức thấp nên cả tham số \code{RESET\_TYPE} của \code{clk\_wiz\_1} và tham số \code{C\_EXT\_RESET\_HIGH} của khối \code{rst\_clk\_wiz\_1\_100M} đều được cấu hình khớp mức tích cực thấp. Nhờ vậy, mạch không cần sinh phần tử đảo \code{reset\_inv} ngoài mà vẫn giữ reset đồng bộ ổn định theo tín hiệu \code{dcm\_locked}.
+Tín hiệu xung nhịp 100 MHz từ chân dao động \code{E3} đi qua khối \code{clk\_wiz\_1} cấp xung đồng bộ 100 MHz cho MicroBlaze, cầu AXI và \code{kmeans\_ip\_0}. Do nút nhấn \code{reset} trên bo mạch tích cực ở mức thấp nên tham số \code{RESET\_TYPE} của \code{clk\_wiz\_1} và \code{C\_EXT\_RESET\_HIGH = 0} của \code{rst\_clk\_wiz\_1\_100M} đều đặt ở chế độ tích cực thấp, đồng bộ theo tín hiệu khóa \code{dcm\_locked} mà không cần thêm phần tử đảo ngoài. Đầu ra \code{cluster\_led[3:0]} của \code{kmeans\_ip\_0} gán qua tệp ràng buộc \code{arty\_a7\_35.xdc} ra các chân \code{H5}, \code{J5}, \code{T9}, \code{T10} chuẩn \code{LVCMOS33} (tương ứng \code{LD4..LD7}). Bản đồ địa chỉ trong Address Editor được trình bày tại Hình~\ref{fig:addred} và Bảng~\ref{tab:addr}.
 
-\hinhve{clock_reset}{Mạng phân phối xung nhịp 100 MHz và tín hiệu reset tích cực thấp}{fig:clkrst}
-
-Trước khi xuất tệp mô tả phần cứng XSA sang Vitis, toàn bộ không gian địa chỉ 32 bit của \code{microblaze\_0} được gán không trùng lặp trong Address Editor như Hình~\ref{fig:addred} và tổng hợp ở Bảng~\ref{tab:addr}. Các chân đầu ra \code{cluster\_led[3:0]} của \code{kmeans\_ip\_0} được ánh xạ trong tệp ràng buộc \code{arty\_a7\_35.xdc} ra bốn chân vật lý \code{H5}, \code{J5}, \code{T9} và \code{T10} theo chuẩn điện áp \code{LVCMOS33}, tương ứng với bốn đèn đơn từ \code{LD4} đến \code{LD7} trên bo mạch.
-
-\hinhanh{vivado_address_editor.png}{Bản đồ phân bổ địa chỉ bộ nhớ và ngoại vi trong Address Editor}{fig:addred}{0.92\textwidth}
+\hinhanh{vivado_address_editor.png}{Phân bổ địa chỉ bộ nhớ và ngoại vi trong Vivado Address Editor}{fig:addred}{0.85\textwidth}
 
 \begin{table}[H]
 \centering
-\caption{Các vùng địa chỉ chính của hệ thống trong không gian MicroBlaze}
+\caption{Các vùng địa chỉ chính và phân loại khối trong không gian MicroBlaze}
 \label{tab:addr}
 {\tablefont
-\begin{tabularx}{\textwidth}{|M{4.4cm}|M{2.8cm}|M{2.2cm}|Z|}
+\begin{tabularx}{\textwidth}{|M{4.0cm}|M{2.6cm}|M{1.9cm}|M{2.5cm}|Z|}
 \hline
-\dau{Khối chức năng} & \dau{Địa chỉ nền} & \dau{Dung lượng} & \dau{Vai trò trong hệ thống} \\ \hline
-Local BRAM (LMB lệnh/dữ liệu) & \code{0x0000\_0000} & 128 KB & Lưu mã lệnh và biến dữ liệu của MicroBlaze. \\ \hline
-\code{axi\_gpio\_0} & \code{0x4000\_0000} & 64 KB & Đọc trạng thái 4 bit nút nhấn \code{BTN0..BTN3}. \\ \hline
-\code{axi\_uartlite\_0} & \code{0x4060\_0000} & 64 KB & Xuất nhật ký đo kiểm và nhận lệnh UART. \\ \hline
-\code{kmeans\_ip\_0} & \code{0x44A0\_0000} & 64 KB & Ánh xạ 25 thanh ghi 32 bit điều khiển và đọc tổng. \\ \hline
+\dau{Khối chức năng} & \dau{Địa chỉ nền} & \dau{Dung lượng} & \dau{Phân loại} & \dau{Chức năng} \\ \hline
+Local BRAM (LMB) & \code{0x0000\_0000} & 128 KB & IP sẵn Xilinx & Lưu mã chương trình và biến dữ liệu. \\ \hline
+\code{axi\_gpio\_0} & \code{0x4000\_0000} & 64 KB & IP sẵn Xilinx & Đọc trạng thái 4 nút \code{BTN0..BTN3}. \\ \hline
+\code{axi\_uartlite\_0} & \code{0x4060\_0000} & 64 KB & IP sẵn Xilinx & Giao tiếp UART 115.200 bps với PC. \\ \hline
+\code{kmeans\_ip\_0} & \code{0x44A0\_0000} & 64 KB & IP tự thiết kế & Ánh xạ 25 thanh ghi tính toán và đọc tổng. \\ \hline
 \end{tabularx}}
 \end{table}
 
 \subsection{Ánh xạ thanh ghi và giao diện AXI4-Lite}
 
-Mô-đun giao tiếp \code{kmeans\_ip\_v1\_0\_S00\_AXI} thiết kế theo chuẩn Slave 32 bit với độ rộng đường địa chỉ \code{C\_S\_AXI\_ADDR\_WIDTH = 7}, tham số dịch byte \code{ADDR\_LSB = 2} và \code{OPT\_MEM\_ADDR\_BITS = 4}. Nhờ giải mã 5 bit địa chỉ từ \code{axi\_awaddr(6:2)} và \code{axi\_araddr(6:2)}, ngoại vi hỗ trợ tối đa 32 từ nhớ, trong đó sử dụng trực tiếp 25 thanh ghi liên tiếp từ độ lệch \code{0x00} đến \code{0x60} như thống kê tại Bảng~\ref{tab:regmap}.
+Khối giao tiếp \code{kmeans\_ip\_v1\_0\_S00\_AXI} thiết kế với \code{C\_S\_AXI\_ADDR\_WIDTH = 7} và \code{ADDR\_LSB = 2}, giải mã 5 bit địa chỉ \code{axi\_awaddr(6:2)} và \code{axi\_araddr(6:2)} để phục vụ 25 thanh ghi 32 bit từ \code{0x00} đến \code{0x60} như Bảng~\ref{tab:regmap}. Cấu trúc trường bit các thanh ghi điều khiển và kết quả chính được thể hiện ở Hình~\ref{fig:regbits}.
 
 \begin{table}[H]
 \centering
-\caption{Ánh xạ đầy đủ 25 thanh ghi 32 bit của khối kmeans\_ip\_0}
+\caption{Bản đồ 25 thanh ghi 32 bit của khối kmeans\_ip\_0}
 \label{tab:regmap}
 {\tablefont
-\begin{tabularx}{\textwidth}{|M{2.9cm}|M{1.8cm}|M{2.45cm}|Z|}
+\begin{tabularx}{\textwidth}{|M{3.0cm}|M{1.9cm}|M{2.45cm}|Z|}
 \hline
-\dau{Tên thanh ghi} & \dau{Độ lệch} & \dau{Chế độ} & \dau{Chức năng sử dụng} \\ \hline
-\code{CENTROID0..3} & \code{0x00..0x0C} & Đọc/Ghi & Chứa tọa độ bốn tâm: bit [7:0] là \code{cx}, bit [15:8] là \code{cy}. \\ \hline
-\code{CTRL} & \code{0x10} & Đọc/Ghi/W1P & Bit 0 bật tích lũy (\code{acc\_en}, reset=1); bit 1 xóa tổng (\code{clear\_acc}, W1P). \\ \hline
-\code{POINT\_IN} & \code{0x14} & Đọc/Ghi/Kích & Ghi điểm mới (\code{px} [7:0], \code{py} [15:8]) và phát xung \code{point\_valid} 1 clk. \\ \hline
-\code{RESULT} & \code{0x18} & Chỉ đọc & Bit [1:0] \code{cluster\_id}, bit 2 \code{result\_valid}, bit 3 \code{busy}. \\ \hline
-\code{MIN\_DIST2} & \code{0x1C} & Chỉ đọc & Khoảng cách bình phương nhỏ nhất 18 bit [17:0]. \\ \hline
-\code{SUM\_X0}, \code{SUM\_Y0}, \code{CNT0} & \code{0x20..0x28} & Chỉ đọc & Tổng \code{px}, tổng \code{py} có dấu 32 bit và bộ đếm điểm Cụm 0. \\ \hline
-\code{SUM\_X1}, \code{SUM\_Y1}, \code{CNT1} & \code{0x2C..0x34} & Chỉ đọc & Tổng \code{px}, tổng \code{py} có dấu 32 bit và bộ đếm điểm Cụm 1. \\ \hline
-\code{SUM\_X2}, \code{SUM\_Y2}, \code{CNT2} & \code{0x38..0x40} & Chỉ đọc & Tổng \code{px}, tổng \code{py} có dấu 32 bit và bộ đếm điểm Cụm 2. \\ \hline
-\code{SUM\_X3}, \code{SUM\_Y3}, \code{CNT3} & \code{0x44..0x4C} & Chỉ đọc & Tổng \code{px}, tổng \code{py} có dấu 32 bit và bộ đếm điểm Cụm 3. \\ \hline
-\code{TOTAL\_PTS} & \code{0x50} & Chỉ đọc & Tổng số điểm đã tích lũy hợp lệ qua cả bốn cụm. \\ \hline
-\code{DIST2\_0..3} & \code{0x54..0x60} & Chỉ đọc & Bốn bình phương khoảng cách 18 bit riêng tới từng tâm. \\ \hline
+\dau{Tên thanh ghi} & \dau{Độ lệch} & \dau{Quyền truy cập} & \dau{Mô tả trường dữ liệu} \\ \hline
+\code{CENTROID0..3} & \code{0x00..0x0C} & Đọc/Ghi & [7:0] chứa \code{cx}, [15:8] chứa \code{cy} (\code{int8}). \\ \hline
+\code{CTRL} & \code{0x10} & Đọc/Ghi/W1P & Bit 0: \code{acc\_en} (reset=1); bit 1: \code{clear\_acc} (xung W1P 1 clk). \\ \hline
+\code{POINT\_IN} & \code{0x14} & Đọc/Ghi/Kích & [7:0] \code{px}, [15:8] \code{py}; ghi hợp lệ sẽ phát \code{point\_valid} 1 clk. \\ \hline
+\code{RESULT} & \code{0x18} & Chỉ đọc & [1:0] \code{cluster\_id}, bit 2 \code{result\_valid}, bit 3 \code{busy}. \\ \hline
+\code{MIN\_DIST2} & \code{0x1C} & Chỉ đọc & Bình phương khoảng cách nhỏ nhất [17:0] không dấu. \\ \hline
+\code{SUM\_Xk}, \code{SUM\_Yk}, \code{CNTk} & \code{0x20..0x4C} & Chỉ đọc & Ba thanh ghi cho mỗi cụm $k=0..3$ (tổng \code{x}, tổng \code{y} 32b và đếm). \\ \hline
+\code{TOTAL\_PTS} & \code{0x50} & Chỉ đọc & Tổng số điểm đã tích lũy hợp lệ qua bốn cụm. \\ \hline
+\code{DIST2\_0..3} & \code{0x54..0x60} & Chỉ đọc & Bốn khoảng cách bình phương 18 bit riêng đến từng tâm. \\ \hline
 \end{tabularx}}
 \end{table}
-
-Trong thanh ghi \code{POINT\_IN} (\code{0x14}), logic ghi kiểm tra riêng hai bit \code{WSTRB(0)} và \code{WSTRB(1)} để giữ nguyên byte còn lại nếu phần mềm thực hiện ghi từng byte. Ngay tại chu kỳ bắt tay hợp lệ cả kênh AW và W vào địa chỉ \code{0x14}, mô-đun giao diện phát xung đơn \code{point\_valid\_pulse} đúng 1 chu kỳ xung nhịp để tránh tình trạng bộ xử lý chậm gây đếm lặp một điểm nhiều lần. Tương tự, việc ghi bit 1 vào \code{CTRL[1]} phát xung \code{clear\_acc\_pulse} đúng 1 chu kỳ và tự động về 0 khi đọc lại, trong khi bit \code{acc\_en\_r} được khởi tạo mặc định bằng 1 lúc reset để sẵn sàng cho chế độ huấn luyện ngay khi vừa bật nguồn. Cấu trúc trường bit các thanh ghi chính được mô tả ở Hình~\ref{fig:regbits} và Bảng~\ref{tab:ctrlres}.
 
 \hinhve{thanhghi_bit}{Cấu trúc phân bổ bit các thanh ghi điều khiển và kết quả chính của IP}{fig:regbits}
 
-\begin{table}[H]
-\centering
-\caption{Ý nghĩa các trường bit trong thanh ghi CTRL và RESULT}
-\label{tab:ctrlres}
-{\tablefont
-\begin{tabularx}{\textwidth}{|M{2.6cm}|M{2.0cm}|M{2.6cm}|Z|}
-\hline
-\dau{Thanh ghi} & \dau{Vị trí bit} & \dau{Tên trường} & \dau{Hoạt động phần cứng} \\ \hline
-\code{CTRL} (\code{0x10}) & Bit 0 & \code{acc\_en} & Cho phép cộng dồn vào \code{SUM\_X/Y} và \code{CNT}; mặc định bằng 1 sau reset. \\ \hline
-\code{CTRL} (\code{0x10}) & Bit 1 & \code{clear\_acc} & Tự động phát xung xóa bộ đếm 1 chu kỳ rồi tự về 0 (W1P). \\ \hline
-\code{RESULT} (\code{0x18}) & Bit [1:0] & \code{cluster\_id} & Chỉ số cụm có bình phương khoảng cách nhỏ nhất từ 0 đến 3. \\ \hline
-\code{RESULT} (\code{0x18}) & Bit 2 & \code{result\_valid} & Cờ báo đầu ra hợp lệ; về 0 khi có lệnh \code{clear\_acc}. \\ \hline
-\code{RESULT} (\code{0x18}) & Bit 3 & \code{busy} & Kết quả OR của \code{point\_valid\_pulse}, \code{valid\_s1} và \code{valid\_s2}. \\ \hline
-\end{tabularx}}
-\end{table}
+Khi phần mềm ghi vào \code{POINT\_IN} (\code{0x14}), logic kiểm tra riêng hai tín hiệu \code{WSTRB(0)} và \code{WSTRB(1)} để giữ nguyên byte còn lại trong trường hợp ghi từng byte, đồng thời phát xung \code{point\_valid\_pulse} đúng 1 chu kỳ xung nhịp tại thời điểm bắt tay kênh AW và W nhằm tránh đếm lặp khi bộ xử lý chậm hơn xung nhịp 100 MHz. Tương tự, ghi bit 1 vào \code{CTRL[1]} phát xung \code{clear\_acc\_pulse} 1 chu kỳ và tự về 0 khi đọc lại, còn \code{acc\_en\_r} khởi tạo bằng 1 lúc reset.
 
-\subsection{Phân cấp mô-đun và đường ống 3 tầng lõi kmeans\_core}
+\subsection{Cấu trúc phân cấp và đường ống 3 tầng của kmeans\_ip}
 
-Lớp bao đóng đỉnh \code{kmeans\_ip\_v1\_0} được đóng gói theo quy trình Vivado IP Packager~\cite{ug1118}, ghép nối trực tiếp mô-đun AXI4-Lite Slave với lõi xử lý thuần \code{kmeans\_core} như cấu trúc phân cấp tại Hình~\ref{fig:hier}. Lõi tính toán nhận tọa độ điểm, bốn tọa độ tâm 8 bit, xung kích hoạt \code{point\_valid}, cờ \code{acc\_en} và xung xóa \code{clear\_acc}, rồi trả ngược kết quả tức thời cùng các thanh ghi tích lũy 32 bit về bộ ghép kênh đọc AXI và đẩy mã một bit bật ra chân \code{cluster\_led[3:0]}.
+Lớp đỉnh \code{kmeans\_ip\_v1\_0} đóng gói theo chuẩn Vivado IP Packager~\cite{ug1118} gồm mô-đun giao diện AXI nối với lõi tính toán \code{kmeans\_core} như Hình~\ref{fig:hier}. Kiến trúc bên trong lõi được tổ chức thành đường ống 3 tầng đồng bộ (Hình~\ref{fig:pipe3}) để đáp ứng chu kỳ xung nhịp $10{,}000\text{ ns}$ ở tần số 100 MHz sau khi phiên bản 2 tầng ban đầu gặp lỗi âm độ dư thiết lập.
 
 \hinhve{phancap_ip}{Cấu trúc phân cấp bên trong khối đóng gói kmeans\_ip\_v1\_0}{fig:hier}
 
-Để đáp ứng tần số xung nhịp 100 MHz (chu kỳ $T = 10{,}000\text{ ns}$), lõi \code{kmeans\_core} được thiết kế theo đường ống đồng bộ 3 tầng có cấu trúc thanh ghi cân đối như Hình~\ref{fig:pipe3} và Bảng~\ref{tab:pipeff}. Thiết kế ban đầu chỉ dùng 2 tầng thanh ghi buộc toàn bộ phép trừ, bình phương, cộng khoảng cách, cây so sánh bốn nhánh và cộng tích lũy 32 bit hoàn thành chỉ trong hai chu kỳ, tạo ra đường găng 16 mức logic gây vi phạm thời gian thiết lập. Việc bổ sung tầng thanh ghi trung gian S2 cho cây so sánh tách đường tổ hợp dài nhất thành hai chặng độc lập.
-
 \hinhve{pipeline_3tang}{Kiến trúc đường ống 3 tầng xử lý trong lõi kmeans\_core}{fig:pipe3}
 
-\begin{table}[H]
-\centering
-\caption{Phân bố thanh ghi và nhiệm vụ qua 3 tầng đường ống kmeans\_core}
-\label{tab:pipeff}
-{\tablefont
-\begin{tabularx}{\textwidth}{|M{2.2cm}|M{5.4cm}|M{2.6cm}|Z|}
-\hline
-\dau{Tầng ống} & \dau{Phép tính tổ hợp thực hiện} & \dau{Số Flip-Flop chốt} & \dau{Nhiệm vụ chính} \\ \hline
-Tầng 1 (S1) & Tính 4 hiệu $\Delta x_k, \Delta y_k$ (9 bit), bình phương và cộng ra 4 khoảng cách \code{dist2\_s1} (18 bit). & 90 FDRE & Chốt \code{dist2\_s1(0..3)}, \code{px\_s1}, \code{py\_s1}, \code{acc\_en\_s1}, \code{valid\_s1}. \\ \hline
-Tầng 2 (S2) & Cây so sánh 2 mức dùng toán tử \code{<=} tìm \code{win\_id\_s2} và \code{win\_d\_s2}. & 110 FDRE & Đảm bảo hòa ưu tiên \code{C0 < C1 < C2 < C3}; chuyển tiếp 4 \code{dist2\_s2}. \\ \hline
-Tầng 3 (S3) & Chốt đầu ra \code{cluster\_id\_r}, \code{min\_dist2\_r}, giải mã LED và cộng \code{sum\_x/y}, \code{cnt}. & 513 FDRE (97 ra + 416 tích lũy) & Cập nhật đồng thời cụm thắng và bộ tích lũy 32 bit trong 1 chu kỳ. \\ \hline
-\end{tabularx}}
-\end{table}
+Trong chu kỳ thứ nhất (Tầng S1), bốn kênh song song tính hiệu 9 bit có dấu $\Delta x_k, \Delta y_k$, bình phương và cộng ra bốn khoảng cách 18 bit \code{dist2\_s1} qua 13 mức logic rồi chốt vào 90 thanh ghi \code{FDRE}. Ở chu kỳ thứ hai (Tầng S2), cây so sánh hai mức dùng phép \code{<=} tìm ra chỉ số nhỏ hơn khi hòa ($\text{C0} < \text{C1} < \text{C2} < \text{C3}$) và lưu vào 110 thanh ghi \code{FDRE} gồm \code{win\_id\_s2}, \code{win\_d\_s2} cùng bốn khoảng cách \code{dist2\_s2}. Ở chu kỳ thứ ba (Tầng S3), lõi chốt đầu ra vào 97 thanh ghi kết quả, giải mã one-hot ra \code{cluster\_led[3:0]} và cộng dồn \code{sum\_x/y}, \code{cnt}, \code{total\_pts} vào 416 thanh ghi tích lũy 32 bit khi \code{acc\_en\_s2 = '1'}, tổng cộng 713 \code{FDRE} trong lõi. Khi \code{clear\_acc = '1'}, các tầng đặt lại ngay toàn bộ cờ hợp lệ đang được truyền qua các tầng cùng bộ tích lũy để tránh dữ liệu cũ ghi đè lên phiên mới.
 
-Cần lưu ý nguyên tắc ưu tiên tín hiệu xóa \code{clear\_acc = '1'} bên trong mã nguồn \code{kmeans\_core.vhd}. Tại mọi tầng thanh ghi S1, S2 và S3, điều kiện kiểm tra \code{clear\_acc = '1'} được đặt trước nhánh kiểm tra \code{point\_valid}, \code{valid\_s1} và \code{valid\_s2}. Do đó khi phần mềm phát xung xóa bộ tích lũy, toàn bộ cờ hợp lệ đang trôi trong đường ống cùng bốn bộ tổng đều bị đặt sạch về 0 ngay ở cạnh lên kế tiếp mà không bị điểm cũ còn sót ghi đè lên thanh ghi mới.
+\subsection{Lưu đồ hoạt động phần cứng và phần mềm}
 
-\subsection{Lưu đồ thuật toán phần cứng và phần mềm}
+\subsubsection{Lưu đồ xử lý đồng bộ của lõi kmeans\_core}
 
-\subsubsection{Lưu đồ xử lý của lõi kmeans\_core}
+Hình~\ref{fig:flow_core} mô tả chính xác hoạt động của khối \code{process(clk)} trong \code{kmeans\_core.vhd} tại mỗi cạnh lên xung clock. Mạch xét \code{rst\_n = '0'} trước tiên, tiếp theo là kiểm tra \code{clear\_acc = '1'}. Khi xóa, lõi xóa toàn bộ các thanh ghi bộ tích lũy cùng các cờ \code{valid\_s1}, \code{valid\_s2}, \code{result\_valid} rồi chờ cạnh lên tiếp theo mà không chuyển xuống xử lý \code{point\_valid} trong cùng chu kỳ.
 
-Hình~\ref{fig:flow_core} trình bày lưu đồ vận hành theo từng chu kỳ xung nhịp của lõi phần cứng \code{kmeans\_core}. Sau khi reset khởi tạo sạch các thanh ghi, mạch kiểm tra cờ \code{clear\_acc} với mức ưu tiên cao nhất. Khi \code{point\_valid = 1}, dữ liệu tọa độ điểm đi tuần tự qua ba tầng đường ống tính khoảng cách, cây so sánh ưu tiên chỉ số nhỏ và bước cộng dồn tùy chọn theo tín hiệu \code{acc\_en\_s2}, cuối cùng xuất kết quả chỉ số cụm ra đèn LED đơn và quay lại chờ chu kỳ kế tiếp.
+\hinhve{luudo_kmeans}{Lưu đồ hoạt động đồng bộ theo cạnh lên clock của lõi kmeans\_core}{fig:flow_core}
 
-\hinhve{luudo_kmeans}{Lưu đồ thuật toán xử lý của lõi phần cứng kmeans\_core}{fig:flow_core}
+Ở chế độ chạy bình thường, cả ba tầng pipeline thực hiện đồng thời trên ba dữ liệu ở các chu kỳ nối tiếp nhau: Tầng S1 nhận điểm mới khi \code{point\_valid = '1'} để tính bốn khoảng cách bình phương; Tầng S2 đọc \code{valid\_s1} và dữ liệu S1 từ chu kỳ trước để chọn cụm theo cây \code{<=}; Tầng S3 đọc \code{valid\_s2} và dữ liệu S2 từ chu kỳ trước để chốt kết quả, xuất LED cho cụm được chọn và cộng dồn khi \code{acc\_en\_s2 = '1'}. Kể cả khi \code{point\_valid = '0'}, các tầng S2 và S3 vẫn tiếp tục đẩy nốt dữ liệu cũ ra đầu ra trước khi rảnh.
 
 \subsubsection{Lưu đồ chương trình điều khiển trên MicroBlaze}
 
-Chương trình C trong tệp \code{main.c} điều phối toàn bộ quy trình tự kiểm chứng khi bật nguồn và vòng lặp tương tác với người dùng như mô tả ở Hình~\ref{fig:flow_sw}. Khi khởi động, bộ xử lý khởi tạo khối GPIO cho bốn nút nhấn, in banner nhận diện qua UART 115.200 bps và chạy liên tiếp ba bài kiểm thử tự động gồm tự kiểm tra thanh ghi (Test 1), đối chiếu 128 điểm vàng (Test 2) và cập nhật tâm lặp trên chip (Test 3).
+Chương trình điều khiển trong \code{main.c} (Hình~\ref{fig:flow_sw}) khởi tạo khối GPIO cho bốn nút nhấn, in banner ra cổng UART 115.200 bps và tự động chạy tuần tự \code{Test 1}, \code{Test 2} cùng \code{Test 3}. Sau \code{Test 3}, chương trình nạp lại \code{TRAINED\_CENTROIDS} và xóa bộ tích lũy để bước vào vòng lặp quét liên tục \code{while (1)}: ưu tiên đọc bộ đệm nhận UART theo từng dòng lệnh hoặc tọa độ, tiếp theo kiểm tra sườn lên \code{BTN0} (chạy lại 3 bài kiểm thử) và \code{BTN1} (chuyển lần lượt 5 điểm mẫu lên \code{LD4..LD7}), kèm trễ 10 ms bằng \code{usleep(10000)}.
 
 \hinhve{luudo_phanmem}{Lưu đồ chương trình điều khiển và kiểm thử trên MicroBlaze}{fig:flow_sw}
 
-Sau khi hoàn tất giai đoạn khởi động, chương trình nạp lại bốn tâm đã huấn luyện \code{TRAINED\_CENTROIDS}, xóa trắng bộ tích lũy và bước vào vòng lặp quét tuần tự \code{while (1)} với chu kỳ chống dội 10 ms. Trong mỗi vòng lặp, phần mềm ưu tiên đọc bộ đệm nhận không chặn từ UARTLite để xử lý tọa độ nhập tay hoặc lệnh điều khiển, sau đó kiểm tra sườn lên của \code{BTN0} và \code{BTN1} nhằm phục vụ trình diễn trực tiếp ngay cả khi chưa nhập lệnh từ bàn phím máy tính.
+\subsection{Tổ chức mã nguồn phần mềm và kịch bản Python}
 
-\subsection{Tổ chức mã nguồn phần mềm và kịch bản hỗ trợ}
-
-Mã nguồn phần mềm điều khiển trên bộ xử lý mềm và công cụ kiểm chứng trên máy tính được phân tách thành từng mô-đun rõ ràng để dễ bảo trì và tái sử dụng. Gói trình điều khiển phần cứng \code{kmeans\_ip.h} cung cấp đầy đủ 25 định nghĩa độ lệch thanh ghi cùng hai macro đọc ghi thanh ghi chuẩn Xilinx và hàm tự kiểm tra đọc ghi vòng lặp thanh ghi tâm. Dữ liệu kiểm thử được đóng gói tĩnh trong \code{kmeans\_dataset.h} để tránh sai sót khi nhập tay 128 cặp tọa độ. Bảng~\ref{tab:swfuncs} tổng hợp các hàm và tập lệnh chính được triển khai trong hệ thống.
+Gói trình điều khiển \code{kmeans\_ip.h} cung cấp đầy đủ 25 định nghĩa độ lệch thanh ghi, macro \code{KMEANS\_IP\_mWriteReg}/\code{mReadReg} và hàm \code{KMEANS\_IP\_Reg\_SelfTest}. Tệp \code{sw/kmeans\_dataset.h} chứa tĩnh 128 điểm dữ liệu tham chiếu và tổng kiểm tra sinh từ \code{python/train\_kmeans.py}. Các hàm chính trong \code{sw/main.c} và kịch bản Python được tổng hợp trong Bảng~\ref{tab:swfuncs}.
 
 \begin{table}[H]
 \centering
-\caption{Các hàm và thành phần chính của phần mềm nhúng và công cụ kiểm chứng}
+\caption{Các hàm và thành phần chính của phần mềm nhúng và kịch bản hỗ trợ}
 \label{tab:swfuncs}
 {\tablefont
 \begin{tabularx}{\textwidth}{|M{4.15cm}|M{2.55cm}|Z|}
 \hline
-\dau{Hàm hoặc tập lệnh} & \dau{Tệp nguồn} & \dau{Chức năng đảm nhiệm} \\ \hline
-\code{kmeans\_load\_centroids} & \code{main.c} & Đóng gói từng cặp \code{(cx, cy)} thành từ 32 bit ghi vào \code{CENTROID0..3}. \\ \hline
-\code{kmeans\_clear\_acc} & \code{main.c} & Ghi cấu hình bảo toàn hoặc thay đổi \code{acc\_en} kèm xung W1P \code{clear\_acc}. \\ \hline
-\code{kmeans\_classify} & \code{main.c} & Ghi \code{POINT\_IN}, chờ bit \code{busy = 0} rồi trả về \code{cid} và \code{min\_dist2}. \\ \hline
-\code{c\_round\_div} & \code{main.c} & Chia nguyên làm tròn đối xứng qua 0 phục vụ bước cập nhật tâm mới. \\ \hline
-\code{run\_test1\_selftest} & \code{main.c} & Gọi \code{KMEANS\_IP\_Reg\_SelfTest} kiểm tra kênh ghi đọc AXI4-Lite. \\ \hline
-\code{run\_test2\_golden\_128} & \code{main.c} & Chạy đủ 128 điểm vàng, kiểm tra điểm hòa (-2, -61) và đối chiếu 12 tổng. \\ \hline
-\code{run\_test3\_onchip\_update} & \code{main.c} & Thực hiện vòng lặp cập nhật tâm trực tiếp từ \code{INIT\_CENTROIDS} tới khi hội tụ. \\ \hline
-\code{train\_kmeans.py} & Thư mục \code{python} & Sinh tập 128 điểm (\code{seed = 42}), vẽ đồ thị cụm và xuất tệp \code{kmeans\_dataset.h}. \\ \hline
-\code{pc\_uart\_demo.py} & Thư mục \code{python} & Gửi lô 6 điểm mẫu qua COM15 và so khớp kết quả trả về từ FPGA với Python. \\ \hline
+\dau{Hàm / Kịch bản} & \dau{Tệp nguồn} & \dau{Chức năng} \\ \hline
+\code{kmeans\_load\_centroids} & \code{main.c} & Đóng gói từng cặp \code{(cx, cy)} ghi vào \code{CENTROID0..3}. \\ \hline
+\code{kmeans\_clear\_acc} & \code{main.c} & Thiết lập bit \code{acc\_en} và phát xung xóa \code{clear\_acc}. \\ \hline
+\code{kmeans\_classify} & \code{main.c} & Ghi \code{POINT\_IN}, chờ \code{busy = 0}, đọc \code{cid} và \code{min\_dist2}. \\ \hline
+\code{c\_round\_div} & \code{main.c} & Chia làm tròn đối xứng qua 0, chặn \code{cnt = 0} và giới hạn \code{[-128, 127]}. \\ \hline
+\code{run\_test1\_selftest} & \code{main.c} & Kiểm tra đọc ghi thanh ghi qua \code{KMEANS\_IP\_Reg\_SelfTest}. \\ \hline
+\code{run\_test2\_golden\_128} & \code{main.c} & Phân cụm 128 điểm tham chiếu, kiểm tra điểm hòa và 12 tổng. \\ \hline
+\code{run\_test3\_onchip\_update} & \code{main.c} & Cập nhật tâm trên chip từ \code{INIT\_CENTROIDS}, giữ tâm cũ nếu \code{cnt = 0}. \\ \hline
+\code{train\_kmeans.py}, \code{pc\_uart\_demo.py} & Thư mục \code{python} & Sinh tập 128 điểm, vẽ Hình 2.1 và gửi lô 6 điểm kiểm tra qua COM15. \\ \hline
 \end{tabularx}}
 \end{table}

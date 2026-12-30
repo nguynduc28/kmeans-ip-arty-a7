@@ -4,13 +4,18 @@
 \subsection*{Kết quả đạt được}
 \addcontentsline{toc}{subsection}{Kết quả đạt được}
 
-Đề tài đã hoàn thiện khối ngoại vi kmeans\_ip bằng ngôn ngữ VHDL và tích hợp thành công vào hệ thống MicroBlaze trên bo mạch Digilent Arty A7-35T. Lõi tính toán áp dụng đường ống 3 tầng dùng số học cố định int8, tính song song bình phương khoảng cách Euclid 18 bit và duy trì bốn bộ tích lũy 32 bit. Thiết kế chuyển phần chia làm tròn cập nhật tâm về phần mềm MicroBlaze qua 25 thanh ghi AXI4-Lite tại địa chỉ nền 0x44A0\_0000 nhằm tiết kiệm tài nguyên phần cứng.
+Đề tài đã xây dựng khối phần cứng kmeans\_ip bằng VHDL và tích hợp cùng các IP sẵn có của Xilinx trong hệ thống MicroBlaze trên bo mạch Arty A7-35T. Thiết kế sử dụng biểu diễn int8 cho tọa độ hai chiều với bốn tâm cụm, thực hiện tính bình phương khoảng cách trên 18 bit không dấu và tích lũy tổng trên các thanh ghi 32 bit ánh xạ qua 25 thanh ghi AXI4-Lite tại địa chỉ nền 0x44A0\_0000.
 
-Tại mức mô phỏng trên XSim 2022.2, cả bài kiểm thử lõi tb\_kmeans\_core và mô phỏng AXI VIP đều đạt toàn bộ phép thử, giữ thông lượng một điểm mỗi chu kỳ và xử lý đúng điểm hòa (-2, -61) về Cụm 0. Sau triển khai trên chip XC7A35TICSG324-1L, khối kmeans\_ip\_0 dùng 1.465 LUT và 942 Flip-Flop, không tiêu thụ DSP hay BRAM. Toàn hệ thống đạt 100 MHz với độ dư thiết lập WNS bằng +0,010 ns, WHS bằng +0,022 ns và 0 đường vi phạm trong 8.025 điểm đầu cuối.
+Mô phỏng cho thấy lõi kmeans\_core có độ trễ 3 chu kỳ và có thể tiếp nhận một điểm mới mỗi chu kỳ khi dữ liệu được cấp liên tục. Mô phỏng AXI VIP xác nhận các thao tác đọc ghi thanh ghi, điều khiển và tích lũy trong các kịch bản đã kiểm thử. Khi chạy trên MicroBlaze, thông lượng toàn hệ thống còn phụ thuộc vào thời gian giao dịch AXI4-Lite và thao tác thăm dò cờ busy.
 
-Trên phần cứng thật, ba bài kiểm thử khởi động lần lượt vượt qua bài tự kiểm tra thanh ghi, khớp 128/128 điểm dữ liệu vàng và hội tụ sạch sau 2 vòng lặp cập nhật tâm trên chip. Tương tác qua cổng COM15 ở 115.200 bps cùng hai nút BTN0, BTN1 hiển thị đúng cụm lên LED LD4..LD7 và khớp 6/6 điểm với kịch bản Python. Một hạn chế hiện có là báo cáo công suất 0,197 W của Vivado giữ mức tin cậy Low do chưa nạp tệp chuyển mạch thực SAIF.
+Sau triển khai lên chip XC7A35TICSG324-1L, thiết kế dùng 2.890 LUT, 2.322 Slice Register và đạt 0/8.025 điểm đầu cuối vi phạm setup với WNS bằng +0,010 ns ở tần số 100 MHz. Trên bo mạch thật kết nối cổng COM15, chương trình nhúng khớp 128/128 điểm dữ liệu tham chiếu ở Test 2, hội tụ sau 2 vòng lặp ở Test 3, khớp 6/6 mẫu kiểm tra qua kịch bản Python và hiển thị tương ứng trên đèn LED LD4..LD7.
+
+\subsection*{Hạn chế của thiết kế}
+\addcontentsline{toc}{subsection}{Hạn chế của thiết kế}
+
+Thiết kế hiện tại còn một số giới hạn cần ghi nhận. Thứ nhất, số cụm cố định bằng 4 và tọa độ giới hạn trong int8 hai chiều nên chưa dùng trực tiếp được cho dữ liệu nhiều chiều hoặc dải giá trị lớn hơn. Thứ hai, biên độ dư thiết lập tại 100 MHz chỉ còn 10 ps và còn 11 cảnh báo TIMING-18 trên các chân vào ra, nên cần rà soát bổ sung ràng buộc định thời I/O và cơ chế đồng bộ tín hiệu bất đồng bộ từ nút nhấn hoặc cổng nối tiếp. Thứ ba, giá trị công suất 0,197 W mới là số ước tính của Vivado ở mức tin cậy Low do chưa có tệp chuyển mạch SAIF hoặc phép đo dòng thực tế. Cuối cùng, đề tài chưa thực hiện phép đo so sánh thời gian chạy giữa phiên bản chỉ dùng phần mềm MicroBlaze với phiên bản dùng khối IP, nên không đưa ra hệ số tăng tốc cụ thể.
 
 \subsection*{Hướng phát triển}
 \addcontentsline{toc}{subsection}{Hướng phát triển}
 
-Hệ thống có thể tiếp tục mở rộng theo ba hướng chính. Trước hết, nên thay thế giao dịch nạp từng điểm đơn qua thanh ghi AXI4-Lite bằng kênh AXI4-Stream kết hợp khối DMA để truyền luồng dữ liệu lớn liên tục không tốn chu kỳ chờ bộ xử lý. Bên cạnh đó, có thể tham số hóa số cụm K và độ rộng tọa độ int16 ngay tại cổng generic VHDL để thích ứng với dữ liệu đa chiều. Cuối cùng, vòng lặp quét nút nhấn có trễ 10 ms trong phần mềm nên nâng cấp sang cơ chế ngắt phần cứng gắn với AXI Interrupt Controller.
+Trong các phiên bản tiếp theo, thiết kế có thể bổ sung giao diện AXI4-Stream kết hợp DMA để truyền liên tiếp các lô điểm kích thước lớn thay cho việc ghi từng điểm qua AXI4-Lite. Ngoài ra, có thể tham số hóa số cụm và độ rộng dữ liệu trong lõi VHDL, bổ sung đầy đủ ràng buộc định thời I/O, đồng thời đo thời gian thực thi trực tiếp để đánh giá định lượng hiệu năng giữa phần cứng và phần mềm.
