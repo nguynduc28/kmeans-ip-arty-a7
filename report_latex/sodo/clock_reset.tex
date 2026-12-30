@@ -29,10 +29,10 @@
   \draw[dl] ([yshift=0.35cm]mmcm.east) -- ++(1.15,0) coordinate (clkbus) |- ([yshift=0.2cm]mb.west);
   \draw[dl] (clkbus) |- ([yshift=0.2cm]axi.west);
   \draw[dl] (clkbus) |- ([yshift=0.2cm]km.west);
-  \node[nhan, above] at (1.3, 1.62) {\mh{clk\_out1 (100 MHz)}};
+  \node[nhan, above] at (0.95, 1.68) {\mh{clk\_out1 (100 MHz)}};
 
   \draw[dk] (psr.east) -- ++(1.5,0) coordinate (rstbus) |- ([yshift=-0.22cm]mb.west);
   \draw[dk] (rstbus) |- ([yshift=-0.22cm]axi.west);
   \draw[dk] (rstbus) |- ([yshift=-0.22cm]km.west);
-  \node[nhan, below] at (2.25,-2.35) {\mh{peripheral\_aresetn} / \mh{mb\_reset}};
+  \node[nhan, below] at (2.15,-2.34) {\mh{peripheral\_aresetn} / \mh{mb\_reset}};
 \end{tikzpicture}

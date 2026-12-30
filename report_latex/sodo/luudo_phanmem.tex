@@ -1,0 +1,62 @@
+% Lưu đồ phần mềm nhúng main.c trên MicroBlaze (Chuẩn ISO 5807 đen trắng, vòng lặp polling tuần tự)
+\begin{tikzpicture}[sodo, node distance=0.38cm]
+  \node[fcstart, minimum width=3.4cm] (start) {\textbf{Bắt đầu} \mh{main() @ 100\,MHz}};
+
+  \node[fcproc, text width=7.4cm, below=of start] (init)
+    {Khởi tạo GPIO 4 nút nhấn và in thông tin qua UART (\mh{115200 baud})};
+
+  \node[fcproc, text width=7.8cm, below=of init] (tests)
+    {Tự kiểm thử: Test 1 (\mh{SelfTest}), Test 2 (128 điểm), Test 3 (Cập nhật tâm)};
+
+  \node[fcio, text width=7.6cm, below=of tests] (menu)
+    {Nạp \mh{TRAINED\_CENTROIDS}, xóa bộ tích lũy (\mh{acc\_en = 1}), in hướng dẫn lệnh};
+
+  \node[fcdec, text width=2.9cm, below=0.48cm of menu] (duart)
+    {Có ký tự trong FIFO UART?};
+
+  \node[fcproc, text width=4.65cm, right=1.05cm of duart] (puart)
+    {Xử lý lệnh: \mh{<x> <y>} phân cụm, \mh{r} chạy lại 3 test, \mh{u} cập nhật, \mh{s} xem tổng};
+
+  \node[fcdec, text width=2.9cm, below=0.45cm of duart] (dbtn0)
+    {Sườn lên nút nhấn \mh{BTN0}?};
+
+  \node[fcproc, text width=4.65cm, right=1.05cm of dbtn0] (pbtn0)
+    {Chạy lại Test 1..3, nạp lại \mh{TRAINED\_CENTROIDS} và in hướng dẫn};
+
+  \node[fcdec, text width=2.9cm, below=0.45cm of dbtn0] (dbtn1)
+    {Sườn lên nút nhấn \mh{BTN1}?};
+
+  \node[fcproc, text width=4.65cm, right=1.05cm of dbtn1] (pbtn1)
+    {Gửi tuần tự 1 trong 5 điểm mẫu qua IP và cập nhật \mh{LD4..LD7}};
+
+  \node[fcproc, text width=4.5cm, below=0.45cm of dbtn1] (sleep)
+    {Tạo trễ chống dội \mh{usleep(10\,ms)}};
+
+  % Tọa độ hợp dòng vòng lặp chính
+  \coordinate (loop_top) at ($(menu.south)!0.5!(duart.north)$);
+  \coordinate (j1) at ($(duart.south)!0.5!(dbtn0.north)$);
+  \coordinate (j2) at ($(dbtn0.south)!0.5!(dbtn1.north)$);
+  \coordinate (j3) at ($(dbtn1.south)!0.5!(sleep.north)$);
+
+  % Trục chính từ trên xuống
+  \draw[dl] (start) -- (init);
+  \draw[dl] (init) -- (tests);
+  \draw[dl] (tests) -- (menu);
+  \draw[dl] (menu) -- (duart);
+  \draw[dl] (duart.south) -- node[nhan, left, pos=0.42]{Sai} (dbtn0.north);
+  \draw[dl] (dbtn0.south) -- node[nhan, left, pos=0.42]{Sai} (dbtn1.north);
+  \draw[dl] (dbtn1.south) -- node[nhan, left, pos=0.42]{Sai} (sleep.north);
+
+  % 3 nhánh rẽ tuần tự Đúng -> khối xử lý -> nhập về trục trước bước kế tiếp
+  \draw[dl] (duart.east) -- node[nhan, above, pos=0.48]{Đúng} (puart.west);
+  \draw[dl] (puart.south) |- (j1);
+
+  \draw[dl] (dbtn0.east) -- node[nhan, above, pos=0.48]{Đúng} (pbtn0.west);
+  \draw[dl] (pbtn0.south) |- (j2);
+
+  \draw[dl] (dbtn1.east) -- node[nhan, above, pos=0.48]{Đúng} (pbtn1.west);
+  \draw[dl] (pbtn1.south) |- (j3);
+
+  % Vòng lặp polling quay lại trên nhánh UART
+  \draw[dl] (sleep.south) -- ++(0,-0.32) -| (-3.85, 0 |- loop_top) -- (loop_top);
+\end{tikzpicture}

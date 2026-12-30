@@ -1,6 +1,9 @@
-# Step 3b: Synth check & package custom AXI4-Lite kmeans_ip_1_0 (ADDR_WIDTH=7, cluster_led)
-set ip_dir "C:/TKHTN/KMeans_IP/ip_repo/kmeans_ip_1_0"
-set tmp_proj "C:/TKHTN/KMeans_IP/edit_kmeans_ip_v1_0"
+# Step 2b: Synth check & package custom AXI4-Lite kmeans_ip_1_0 (ADDR_WIDTH=7, cluster_led)
+set base_dir [file normalize [file join [file dirname [info script]] ..]]
+set build_dir "${base_dir}/build"
+file mkdir $build_dir
+set ip_dir "${base_dir}/ip_repo/kmeans_ip_1_0"
+set tmp_proj "${build_dir}/edit_kmeans_ip_v1_0"
 
 create_project edit_kmeans_ip_v1_0 $tmp_proj -part xc7a35ticsg324-1L -force
 set_property target_language VHDL [current_project]
@@ -23,7 +26,6 @@ ipx::merge_project_changes files $core
 ipx::merge_project_changes ports $core
 ipx::merge_project_changes hdl_parameters $core
 
-# Force/ensure C_S00_AXI_ADDR_WIDTH = 7 on HDL & user parameters if needed
 set hdl_aw [ipx::get_hdl_parameters C_S00_AXI_ADDR_WIDTH -of_objects $core]
 if {[llength $hdl_aw] > 0} {
     set_property value 7 $hdl_aw
@@ -35,7 +37,6 @@ if {[llength $usr_aw] > 0} {
     puts "ADDR_WIDTH_USR: [get_property value $usr_aw]"
 }
 
-# Re-merge ports after setting parameter so AWADDR/ARADDR vector widths are updated
 ipx::merge_project_changes ports $core
 
 foreach p {s00_axi_awaddr s00_axi_araddr} {
@@ -59,5 +60,5 @@ ipx::check_integrity $core
 ipx::save_core $core
 
 puts "IP_PORTS: [get_property name [ipx::get_ports -of_objects $core]]"
-puts "STEP3B_PACKAGED_OK"
+puts "STEP2B_PACKAGED_OK"
 close_project

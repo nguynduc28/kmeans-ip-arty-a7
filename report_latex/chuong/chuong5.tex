@@ -2,28 +2,39 @@
 
 \subsection{Kiến trúc phần cứng SoC MicroBlaze}
 
-Hệ thống SoC trên chip FPGA \code{xc7a35ticsg324-1L} được xây dựng tự động và tái lập bằng kịch bản Tcl (\code{step4a\_system\_bd.tcl}), trong đó bộ xử lý mềm MicroBlaze xung nhịp 100,000\,MHz đóng vai trò điều phối trung tâm:
+Hệ thống SoC trên chip \code{xc7a35ticsg324-1L} được tạo tự động bằng kịch bản Tcl \code{scripts/step4a\_system\_bd.tcl} theo cấu trúc xung quanh bộ xử lý mềm MicroBlaze chạy ở 100,000\,MHz~\cite{ug984}:
 
 \begin{itemize}
-\item \textbf{Bộ xử lý và bộ nhớ cục bộ:} MicroBlaze chạy cấu hình chuẩn không cache, truy cập bộ nhớ \code{128 KB} BRAM (gồm 32 khối \code{RAMB36E1}) thông qua bus nội \code{ILMB/DLMB} cho lệnh và dữ liệu. Khối \code{mdm\_1} hỗ trợ nạp và gỡ lỗi chương trình qua JTAG.
-\item \textbf{Cầu nối và ngoại vi AXI4-Lite:} Khối \code{axi\_periph} kết nối MicroBlaze tới ba thiết bị tớ: \code{axi\_uartlite\_0} (tốc độ 115200\,baud truyền nhận với máy tính), \code{axi\_gpio\_0} (4 bit đầu vào nối nút nhấn \code{BTN0..BTN3}) và bộ tăng tốc phần cứng \code{kmeans\_ip\_0}.
-\item \textbf{Kiến trúc xung nhịp và Reset tích cực thấp:} Để thống nhất logic reset đồng bộ trên bo mạch Arty A7, bộ tạo xung \code{clk\_wiz\_1} sử dụng ngõ \code{resetn} cấu hình \code{RESET\_TYPE = ACTIVE\_LOW}, kết hợp cùng \code{rst\_clk\_wiz\_1\_100M} (\code{C\_EXT\_RESET\_HIGH = 0}) để giữ tổng số cell đảo phụ trợ \code{reset\_inv} bằng 0 (Hình~\ref{h_clock_reset}).
+\item Bộ xử lý \code{microblaze\_0} cấu hình không dùng cache, kết nối bộ nhớ lệnh và dữ liệu \code{128 KB} (32 khối \code{RAMB36E1}) qua hai bus cục bộ \code{ILMB/DLMB}, kèm khối gỡ lỗi JTAG \code{mdm\_1}.
+\item Cầu nối \code{axi\_periph} ghép MicroBlaze tới ba khối tớ AXI4-Lite: \code{axi\_uartlite\_0} (tốc độ 115200\,baud nối cầu USB-UART), \code{axi\_gpio\_0} (ngõ vào 4 bit nối nút nhấn \code{BTN0..BTN3}) và khối tăng tốc \code{kmeans\_ip\_0}.
+\item Bộ tạo xung \code{clk\_wiz\_1} cấu hình ngõ reset tích cực thấp (\code{RESET\_TYPE = ACTIVE\_LOW}) nối thẳng nút \code{reset} trên bo mạch, đồng bộ với \code{rst\_clk\_wiz\_1\_100M} (\code{C\_EXT\_RESET\_HIGH = 0}) nên không sinh thêm phần tử đảo phụ \code{reset\_inv} như Hình~\ref{h_clock_reset}.
 \end{itemize}
 
 \hinhve{clock_reset}{Sơ đồ phân phối xung nhịp 100\,MHz và cây reset đồng bộ \code{ACTIVE\_LOW}}{h_clock_reset}
 
-Hình~\ref{h_vivado_bd} là sơ đồ khối thực tế của hệ thống trên Vivado IP Integrator sau bước kiểm tra tính hợp lệ (\code{validate\_bd\_design} --- không cảnh báo).
+Hình~\ref{h_vivado_bd} là sơ đồ khối trên Vivado IP Integrator sau khi chạy \code{validate\_bd\_design} không có cảnh báo kết nối.
 
-\hinhanh{vivado_block_design.jpg}{Sơ đồ khối hệ thống SoC MicroBlaze tích hợp \code{kmeans\_ip\_0} trong Vivado IP Integrator}{h_vivado_bd}{0.71\linewidth}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{hinh/vivado_block_design.jpg}
+\caption{Sơ đồ khối hệ thống MicroBlaze tích hợp \code{kmeans\_ip\_0} trong Vivado IP Integrator}
+\label{h_vivado_bd}
+\end{figure}
+\FloatBarrier
 
 \subsection{Bản đồ địa chỉ và ràng buộc chân vật lý}
 
-Không gian địa chỉ dữ liệu 32 bit của MicroBlaze được phân bổ tách biệt rõ ràng giữa bộ nhớ cục bộ LMB và vùng ngoại vi AXI4-Lite như trình bày trên Hình~\ref{h_addr_editor} và Bảng~\ref{b_mem_map}: bộ nhớ BRAM chiếm \code{128K} tại \code{0x0000\_0000}, khối GPIO chiếm \code{64K} tại \code{0x4000\_0000}, UARTLite chiếm \code{64K} tại \code{0x4060\_0000}, và \code{kmeans\_ip\_0} được gán vùng \code{64K} bắt đầu tại \code{0x44A0\_0000}.
+Không gian địa chỉ dữ liệu 32 bit của MicroBlaze chia riêng vùng nhớ LMB và các khối ngoại vi AXI4-Lite như Hình~\ref{h_addr_editor} và Bảng~\ref{b_mem_map}: BRAM nằm ở \code{0x0000\_0000} (\code{128K}), GPIO ở \code{0x4000\_0000} (\code{64K}), UARTLite ở \code{0x4060\_0000} (\code{64K}) và \code{kmeans\_ip\_0} được cấp vùng \code{64K} từ \code{0x44A0\_0000}. Ràng buộc chân đèn LED đơn \code{LD4..LD7} tuân theo tài liệu phần cứng Arty A7-35T~\cite{arty}.
 
-\hinhanh{vivado_address_editor.png}{Phân bổ dải địa chỉ bộ nhớ và ngoại vi trong Vivado Address Editor}{h_addr_editor}{0.75\linewidth}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{hinh/vivado_address_editor.png}
+\caption{Phân bổ dải địa chỉ bộ nhớ và ngoại vi trong Vivado Address Editor}
+\label{h_addr_editor}
+\end{figure}
 
 \begin{table}[H]\centering\tablefont
-\caption{Bảng phân bổ địa chỉ bộ nhớ SoC và ràng buộc chân LED bo mạch Arty A7-35T}\label{b_mem_map}
+\caption{Phân bổ địa chỉ bộ nhớ SoC và ràng buộc chân LED bo mạch Arty A7-35T~\cite{arty}}\label{b_mem_map}
 \begin{tabular}{|M{3.5cm}|N{3.0cm}|N{2.1cm}|M{5.7cm}|}
 \hline
 \daut{Thành phần / Cổng} & \dau{Địa chỉ nền / Chân} & \dau{Dải / Chuẩn} & \dau{Vai trò trong hệ thống} \\ \hline
@@ -31,64 +42,75 @@ Không gian địa chỉ dữ liệu 32 bit của MicroBlaze được phân bổ
 \code{axi\_gpio\_0} & \code{0x4000\_0000} & \code{64K} & Đọc trạng thái nút nhấn \code{BTN0..BTN3} (4 bit vào) \\ \hline
 \code{axi\_uartlite\_0} & \code{0x4060\_0000} & \code{64K} & Cổng UART nối tiếp 115200\,baud qua USB-JTAG \\ \hline
 \code{kmeans\_ip\_0} & \code{0x44A0\_0000} & \code{64K} & Bộ tăng tốc K-Means 2D INT8 (25 thanh ghi) \\ \hline
-\code{cluster\_led[3:0]} & \code{H5, J5, T9, T10} & \code{LVCMOS33} & Ánh xạ one-hot ra LED xanh \code{LD4..LD7} (\code{arty\_a7\_35.xdc}) \\ \hline
+\code{cluster\_led[3:0]} & \code{H5, J5, T9, T10} & \code{LVCMOS33} & Ánh xạ one-hot ra bốn LED xanh \code{LD4..LD7} (\code{arty\_a7\_35.xdc}) \\ \hline
 \end{tabular}
 \end{table}
+\FloatBarrier
 
-\subsection{Thiết kế phần mềm nhúng Vitis và ứng dụng Python UART}
+\subsection{Chương trình nhúng Vitis và kịch bản kiểm thử UART}
 
-Chương trình nhúng trên MicroBlaze (\code{sw/main.c}) được biên dịch bằng bộ công cụ Vitis 2022.2 với trình biên dịch \code{mb-gcc} (0 lỗi, 0 cảnh báo) thành tệp \code{kmeans\_app.elf}. Theo thống kê của \code{mb-size.exe}, kích thước nhị phân gồm \code{text = 15.292\,B}, \code{data = 292\,B}, \code{bss = 3.136\,B}, tổng cộng \textbf{18.720\,bytes} (\code{0x4920}), chỉ chiếm \textbf{14,3\%} dung lượng 128\,KB BRAM.
+Mã nguồn C cho MicroBlaze (\code{sw/main.c}) được biên dịch bằng Vitis 2022.2 (\code{mb-gcc}, 0 lỗi, 0 cảnh báo) ra tệp \code{kmeans\_app.elf}. Kết quả từ \code{mb-size} gồm \code{text = 15.292\,B}, \code{data = 292\,B}, \code{bss = 3.136\,B}, tổng \textbf{18.720\,bytes} (\code{0x4920}), chiếm \textbf{14,3\%} dung lượng 128\,KB BRAM.
 
-\hinhanh{fig_sw_flow.png}{Lưu đồ hoạt động của phần mềm nhúng \code{main.c} trên MicroBlaze}{h_sw_flow}{0.62\linewidth}
+\hinhve{luudo_phanmem}{Lưu đồ thuật toán phần mềm nhúng \code{main.c} trên MicroBlaze theo chuẩn ISO 5807}{h_sw_flow}
 
-Như minh họa trên Hình~\ref{h_sw_flow}, ngay sau khi khởi tạo GPIO, MicroBlaze tự động thực thi ba chuỗi kiểm tra phần cứng khép kín rồi bước vào vòng lặp tương tác UART/nút nhấn:
+Theo lưu đồ Hình~\ref{h_sw_flow}, sau khi khởi tạo GPIO 4 nút nhấn và in thông tin mở đầu qua UART, chương trình tự chạy ba bước kiểm tra rồi chuyển sang vòng lặp polling tuần tự đọc FIFO UART, sườn lên \code{BTN0}, sườn lên \code{BTN1} và nghỉ \code{usleep(10\,ms)}:
+
 \begin{enumerate}
-\item \textbf{[Test 1] Register SelfTest:} Gọi hàm driver \code{KMEANS\_IP\_Reg\_SelfTest()} đọc/ghi kiểm tra bốn thanh ghi tâm cụm \code{0x00..0x0C}.
-\item \textbf{[Test 2] 128-point Golden Verification:} Nạp \code{TRAINED\_CENTROIDS}, phát xung xóa bộ cộng với \code{acc\_en = 1}, đẩy tuần tự 128 điểm từ \code{kmeans\_dataset.h}, so khớp từng nhãn cụm lẫn giá trị \code{min\_dist2} (bao gồm điểm hòa \code{(-2,-61) -> C0, dist2=4357}) và toàn bộ 13 thanh ghi tích lũy.
-\item \textbf{[Test 3] On-chip Centroid Update:} Khởi tạo từ bốn tâm thô \code{INIT\_CENTROIDS} gần gốc tọa độ, thực hiện vòng lặp K-Means bằng phần cứng (FPGA tính khoảng cách và cộng dồn tổng tọa độ, MicroBlaze chia làm tròn \code{c\_round\_div()} cập nhật tâm mới) tới khi hội tụ.
-\item \textbf{Chế độ tương tác thời gian thực:} Cho phép người dùng gõ trực tiếp cặp tọa độ \code{<x> <y>} hoặc lệnh \code{r/u/s} qua cổng UART, nhấn \code{BTN0} chạy lại toàn bộ bài test, hoặc nhấn \code{BTN1} xoay vòng 5 điểm mẫu hiển thị lên \code{LD4..LD7}. Song song đó, tập lệnh \code{python/pc\_uart\_demo.py} tự động gửi lô điểm kiểm thử từ máy tính qua pySerial và đối chiếu tức thì kết quả FPGA trả về với mô hình Python \code{hw\_classify\_point()}.
+\item Bài 1 (\code{KMEANS\_IP\_Reg\_SelfTest}) đọc/ghi kiểm tra bốn thanh ghi tâm cụm \code{0x00..0x0C}.
+\item Bài 2 nạp \code{TRAINED\_CENTROIDS}, phát xung xóa bộ tích lũy (\code{acc\_en = 1}), gửi tuần tự 128 điểm trong \code{sw/kmeans\_dataset.h}, đối chiếu \code{cluster\_id}, \code{min\_dist2} (gồm điểm hòa \code{(-2,-61) -> C0, dist2=4357}) và toàn bộ 13 thanh ghi tích lũy.
+\item Bài 3 bắt đầu từ bốn tâm thô \code{INIT\_CENTROIDS}, để FPGA phân cụm và cộng tổng từng điểm trên chip, còn MicroBlaze đọc \code{SUM\_X, SUM\_Y, CNT} chia làm tròn bằng hàm \code{c\_round\_div()} để cập nhật tâm mới cho đến khi hội tụ.
+\item Trong vòng lặp chính, người dùng có thể nhập tọa độ \code{<x> <y>} hoặc lệnh \code{r/u/s} qua UART, bấm \code{BTN0} chạy lại cả ba bài test hoặc bấm \code{BTN1} chuyển qua 5 điểm mẫu hiển thị trên \code{LD4..LD7}. Trên máy tính, tập lệnh \code{python/pc\_uart\_demo.py} đọc \code{TRAINED\_CENTROIDS} từ tệp tiêu đề C, gửi điểm mẫu qua \code{pySerial} và so sánh phản hồi của FPGA với hàm Python \code{hw\_classify\_point()}.
 \end{enumerate}
+\FloatBarrier
 
 \subsection{Kết quả chạy thực tế trên bo mạch Arty A7-35T}
 
-Sau khi nạp bitstream \code{design\_1\_wrapper.bit} và chương trình \code{kmeans\_app.elf} lên kit Arty A7-35T kết nối qua cổng \code{COM15} (115200\,baud), hệ thống in kết quả tự kiểm tra trên Vitis Serial Terminal như Hình~\ref{h_uart_vitis}:
-
-\hinhanh{uart_vitis_autotest.png}{Kết quả 3 bài kiểm tra tự động của \code{kmeans\_app.elf} trên bo mạch Arty A7-35T thật (\code{COM15})}{h_uart_vitis}{0.75\linewidth}
-
-\begin{itemize}
-\item \textbf{[Test 1] PASSED:} Giao tiếp thanh ghi AXI4-Lite hoạt động tin cậy.
-\item \textbf{[Test 2] Points: 128/128 | Accumulators: PASSED:} Điểm hòa \code{(-2,-61)} trả đúng cụm \code{C0, dist2=4357}; các thanh ghi tích lũy trên FPGA khớp hoàn toàn từng bit với Python golden (\code{C0: 32, -2163, -2001}; \code{C1: 31, 2060, -1990}; \code{C2: 33, -2116, 2011}; \code{C3: 32, 2131, 2077}; tổng 128 điểm).
-\item \textbf{[Test 3] Hội tụ vòng 2:} Quá trình tự học trên chip hội tụ ngay tại vòng lặp thứ 2 về các tâm \code{C0(-66,-61)}, \code{C1(66,-64)}, \code{C2(-66,63)}, \code{C3(67,65)}, trùng khớp tuyệt đối với kết quả mô phỏng số nguyên trên Python.
-\end{itemize}
-
-Tiếp theo, khi thực thi lệnh \code{python pc\_uart\_demo.py --port COM15 --send-batch} từ PowerShell (Hình~\ref{h_uart_pc}), cả 6/6 điểm thử nghiệm trải đều bốn cụm cùng hai góc cực trị đều khớp 100\% giữa mô hình Python và bo mạch FPGA thực tế: điểm $(-70,-60) \rightarrow C_0$ (\code{LD4}, $d^2=4$); $(70,-55) \rightarrow C_1$ (\code{LD5}, $d^2=85$); $(-60,65) \rightarrow C_2$ (\code{LD6}, $d^2=32$); $(65,65) \rightarrow C_3$ (\code{LD7}, $d^2=4$); $(-128,-128) \rightarrow C_0$ (\code{LD4}, $d^2=8\,224$) và $(127,127) \rightarrow C_3$ (\code{LD7}, $d^2=7\,940$).
-
-\hinhanh{uart_pc_python_demo.png}{Đối chiếu trực tuyến 6 điểm kiểm thử giữa Python và FPGA qua \code{COM15}}{h_uart_pc}{0.75\linewidth}
-
-Quan sát trực tiếp trên bo mạch Arty A7-35T (Hình~\ref{h_kit_4leds}) khẳng định từng đèn LED xanh đơn sắc \code{LD4}, \code{LD5}, \code{LD6} và \code{LD7} sáng tách biệt tương ứng khi phân loại dữ liệu vào các cụm $C_0, C_1, C_2$ và $C_3$.
+Khi nạp \code{design\_1\_wrapper.bit} và \code{kmeans\_app.elf} xuống kit Arty A7-35T qua cổng \code{COM15} (115200\,baud), cửa sổ Vitis Serial Terminal hiển thị đầy đủ kết quả ba bài tự kiểm tra như Hình~\ref{h_uart_vitis}:
 
 \begin{figure}[htbp]
 \centering
-\begin{subfigure}[b]{0.39\textwidth}
+\includegraphics[width=0.72\linewidth]{hinh/uart_vitis_autotest.png}
+\caption{Kết quả tự kiểm tra của \code{kmeans\_app.elf} trên bo mạch Arty A7-35T (\code{COM15})}
+\label{h_uart_vitis}
+\end{figure}
+
+\begin{itemize}
+\item Bài 1 (\code{Test 1}) đạt yêu cầu đọc/ghi thanh ghi AXI4-Lite.
+\item Bài 2 (\code{Test 2}) đạt \code{128/128} điểm, đúng điểm hòa \code{(-2,-61) -> C0 (dist2=4357)} và khớp từng thanh ghi tích lũy (\code{C0: cnt=32, sum\_x=-2163, sum\_y=-2001}; \code{C1: cnt=31, sum\_x=2060, sum\_y=-1990}; \code{C2: cnt=33, sum\_x=-2116, sum\_y=2011}; \code{C3: cnt=32, sum\_x=2131, sum\_y=2077}; tổng 128 điểm).
+\item Bài 3 (\code{Test 3}) hội tụ ngay sau vòng lặp thứ 2 về các tâm \code{C0(-66,-61)}, \code{C1(66,-64)}, \code{C2(-66,63)}, \code{C3(67,65)}, khớp với mô phỏng số nguyên trong Python. Ở đây cần giải thích sự sai khác nhỏ giữa tâm của Test 2 và Test 3: bộ \code{TRAINED\_CENTROIDS} ở Test 2 được huấn luyện riêng trên 120 điểm phân bố Gauss, còn Test 3 chạy vòng lặp cập nhật trên toàn bộ tập 128 điểm (bao gồm thêm 4 điểm góc $\pm 128/\pm 127$, gốc tọa độ, 2 tâm và điểm hòa) nên giá trị trung bình của các cụm dịch 1 đến 2 đơn vị.
+\end{itemize}
+
+Tiếp đó, em chạy \code{python python/pc\_uart\_demo.py --port COM15 --send-batch} từ PowerShell (Hình~\ref{h_uart_pc}). Cả 6 điểm kiểm thử gửi từ máy tính đều trả về nhãn cụm và \code{dist2} khớp với mô hình Python: $(-70,-60) \rightarrow C_0$ (\code{LD4}, $d^2=4$), $(70,-55) \rightarrow C_1$ (\code{LD5}, $d^2=85$), $(-60,65) \rightarrow C_2$ (\code{LD6}, $d^2=32$), $(65,65) \rightarrow C_3$ (\code{LD7}, $d^2=4$), $(-128,-128) \rightarrow C_0$ (\code{LD4}, $d^2=8\,224$) và $(127,127) \rightarrow C_3$ (\code{LD7}, $d^2=7\,940$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{hinh/uart_pc_python_demo.png}
+\caption{Đối chiếu sáu điểm kiểm thử giữa Python và FPGA qua cổng \code{COM15}}
+\label{h_uart_pc}
+\end{figure}
+
+Trên mặt bo mạch thật (Hình~\ref{h_kit_4leds}), bốn đèn LED xanh \code{LD4}, \code{LD5}, \code{LD6} và \code{LD7} lần lượt bật sáng tách biệt tương ứng khi kiểm tra từng cụm từ $C_0$ đến $C_3$.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.47\textwidth}
   \includegraphics[width=\textwidth]{hinh/kit_c0_ld4.jpg}
   \caption{Điểm cụm $C_0$: LED \code{LD4} sáng (\code{0001})}
 \end{subfigure}\hfill
-\begin{subfigure}[b]{0.39\textwidth}
+\begin{subfigure}[b]{0.47\textwidth}
   \includegraphics[width=\textwidth]{hinh/kit_c1_ld5.jpg}
   \caption{Điểm cụm $C_1$: LED \code{LD5} sáng (\code{0010})}
 \end{subfigure}
 
-\vspace{3pt}
-\begin{subfigure}[b]{0.39\textwidth}
+\vspace{4pt}
+\begin{subfigure}[b]{0.47\textwidth}
   \includegraphics[width=\textwidth]{hinh/kit_c2_ld6.jpg}
   \caption{Điểm cụm $C_2$: LED \code{LD6} sáng (\code{0100})}
 \end{subfigure}\hfill
-\begin{subfigure}[b]{0.39\textwidth}
+\begin{subfigure}[b]{0.47\textwidth}
   \includegraphics[width=\textwidth]{hinh/kit_c3_ld7.jpg}
   \caption{Điểm cụm $C_3$: LED \code{LD7} sáng (\code{1000})}
 \end{subfigure}
-\caption{Thử nghiệm thực tế hiển thị kết quả phân cụm trên bốn LED \code{LD4..LD7} của kit Arty A7-35T}\label{h_kit_4leds}
+\caption{Quan sát bốn đèn LED \code{LD4..LD7} sáng theo cụm trên bo mạch Arty A7-35T}\label{h_kit_4leds}
 \end{figure}
-
-\ketchuong
-Hệ thống SoC MicroBlaze tích hợp \code{kmeans\_ip\_0} đã vận hành hoàn chỉnh trên phần cứng thực tế Arty A7-35T tại 100\,MHz với toàn bộ các bài kiểm tra UART và hiển thị LED đều đạt 100\%. Chương VI sẽ phân tích sâu các chỉ tiêu về tài nguyên, đối chiếu thanh ghi Flip-Flop, thời gian tĩnh (STA), hiệu năng và công suất.
+\FloatBarrier

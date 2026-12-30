@@ -1,7 +1,7 @@
 \section*{DANH MỤC KÝ HIỆU VÀ CHỮ VIẾT TẮT}
 \addcontentsline{toc}{section}{DANH MỤC KÝ HIỆU VÀ CHỮ VIẾT TẮT}
 
-{\tablefont\renewcommand{\arraystretch}{1.14}\fontsize{11}{13}\selectfont
+{\tablefont\renewcommand{\arraystretch}{1.01}\fontsize{10}{11.5}\selectfont
 \setcounter{table}{-2}
 \begin{longtable*}{|N{2.6cm}|M{5.7cm}|M{6.3cm}|}
 \keBang
@@ -10,29 +10,37 @@
 \keBang
 \textbf{Ký hiệu} & \centering\arraybackslash\textbf{Thuật ngữ tiếng Anh} & \centering\arraybackslash\textbf{Giải thích tiếng Việt} \\ \keBang
 \endhead
-AMBA & Advanced Microcontroller Bus Architecture & Kiến trúc chuẩn bus trên chip của Arm \\ \keBang
-AXI4-Lite & Advanced eXtensible Interface 4-Lite & Giao thức bus thanh ghi nhẹ thuộc chuẩn AMBA \\ \keBang
+AMBA & Advanced Microcontroller Bus Architecture & Kiến trúc bus trên chip của Arm \\ \keBang
+AXI4-Lite & Advanced eXtensible Interface 4-Lite & Chuẩn bus thanh ghi đơn thuộc AMBA \\ \keBang
 BRAM & Block Random Access Memory & Khối nhớ RAM chuyên dụng trên chip FPGA \\ \keBang
 CARRY4 & 4-bit Fast Carry Logic Chain & Mạch cộng dây nhớ nhanh 4 bit của Artix-7 \\ \keBang
-ELF & Executable and Linkable Format & Định dạng tệp chương trình nhị phân cho MicroBlaze \\ \keBang
-FDRE / FDSE & Flip-Flop with Clock Enable \& Sync Reset/Set & Phần tử nhớ Flip-Flop đồng bộ đặt lại 0 hoặc 1 \\ \keBang
+DSP & Digital Signal Processing & Bộ xử lý tín hiệu số (\code{DSP48E1} trên Artix-7) \\ \keBang
+ELF & Executable and Linkable Format & Định dạng tệp thực thi cho MicroBlaze \\ \keBang
+FDRE / FDSE & Flip-Flop with Clock Enable \& Sync Reset/Set & Phần tử Flip-Flop đặt lại đồng bộ mức 0 hoặc 1 \\ \keBang
 FF & Flip-Flop & Phần tử nhớ 1 bit kích hoạt theo cạnh xung nhịp \\ \keBang
 FPGA & Field-Programmable Gate Array & Mảng phần tử logic khả trình \\ \keBang
 GPIO & General-Purpose Input/Output & Khối vào/ra số đa năng \\ \keBang
-INT8 / INT32 & 8-bit / 32-bit Signed Integer & Số nguyên có dấu biểu diễn bù hai 8 bit / 32 bit \\ \keBang
-IP Core & Intellectual Property Core & Khối thiết kế phần cứng đóng gói, tái sử dụng được \\ \keBang
-LMB & Local Memory Bus & Bus tốc độ cao nối MicroBlaze với bộ nhớ BRAM nội \\ \keBang
-LUT & Look-Up Table & Bảng tra tổ hợp 6 đầu vào trên kiến trúc Artix-7 \\ \keBang
-MMCM & Mixed-Mode Clock Manager & Bộ quản lý, tổng hợp và ổn định xung nhịp FPGA \\ \keBang
-OOC & Out-of-Context Synthesis & Tổng hợp riêng từng khối IP độc lập với hệ thống \\ \keBang
+INT8 / INT32 & 8-bit / 32-bit Signed Integer & Số nguyên có dấu bù hai 8 bit / 32 bit \\ \keBang
+IP Core & Intellectual Property Core & Khối phần cứng đóng gói, tái sử dụng được \\ \keBang
+JTAG & Joint Test Action Group & Chuẩn giao tiếp nạp cấu hình và gỡ lỗi mạch \\ \keBang
+LMB & Local Memory Bus & Bus tốc độ cao nối MicroBlaze với BRAM nội \\ \keBang
+LUT & Look-Up Table & Bảng tra tổ hợp 6 ngõ vào trên Artix-7 \\ \keBang
+MDM & MicroBlaze Debug Module & Khối gỡ lỗi JTAG cho vi xử lý MicroBlaze \\ \keBang
+MMCM & Mixed-Mode Clock Manager & Bộ tổng hợp và ổn định xung nhịp trên chip \\ \keBang
+OOC & Out-of-Context Synthesis & Tổng hợp riêng từng khối IP độc lập \\ \keBang
 RTL & Register-Transfer Level & Mức mô tả truyền thanh ghi phần cứng \\ \keBang
-SoC & System on Chip & Hệ thống tích hợp trên một chip khả trình \\ \keBang
+SoC & System on Chip & Hệ thống tích hợp trên một vi mạch \\ \keBang
 STA & Static Timing Analysis & Phân tích thời gian tĩnh thiết kế số \\ \keBang
-TNS / THS & Total Negative / Hold Slack & Tổng độ vi phạm thời gian thiết lập / giữ dữ liệu \\ \keBang
-UART & Universal Asynchronous Receiver-Transmitter & Chuẩn truyền thông nối tiếp bất đồng bộ \\ \keBang
-VIP & Verification IP & Khối IP giả lập Master kiểm chứng giao tiếp bus \\ \keBang
-W1P & Write-1-to-Pulse & Cơ chế ghi bit 1 tạo xung kích 1 chu kỳ rồi tự xóa \\ \keBang
-WNS / WHS & Worst Negative / Hold Slack & Độ dư thời gian thiết lập / giữ xấu nhất \\ \keBang
-XDC / XSA & Xilinx Design Constraints / Support Archive & Tệp ràng buộc chân I/O và tệp mô tả phần cứng xuất Vitis \\ \keBang
+TNS & Total Negative Slack & Tổng độ vi phạm thời gian thiết lập \\ \keBang
+UART & Universal Asynchronous Receiver-Transmitter & Chuẩn truyền nối tiếp bất đồng bộ \\ \keBang
+VHDL & VHSIC Hardware Description Language & Ngôn ngữ mô tả phần cứng mức RTL \\ \keBang
+VIP & Verification IP & Khối IP giả lập Master kiểm tra giao tiếp bus \\ \keBang
+W1P & Write-1-to-Pulse & Ghi bit 1 để phát xung 1 chu kỳ rồi tự xóa \\ \keBang
+WCSS & Within-Cluster Sum of Squares & Tổng bình phương sai số nội cụm \\ \keBang
+WHS & Worst Hold Slack & Độ dư thời gian giữ dữ liệu xấu nhất \\ \keBang
+WNS & Worst Negative Slack & Độ dư thời gian thiết lập xấu nhất \\ \keBang
+WPWS & Worst Pulse Width Slack & Độ dư độ rộng xung nhịp xấu nhất \\ \keBang
+XDC / XSA & Xilinx Design Constraints / Support Archive & Tệp ràng buộc chân và tệp phần cứng xuất Vitis \\ \keBang
+XSIM & Vivado Simulator & Trình mô phỏng phần cứng trong Vivado \\ \keBang
 \end{longtable*}}
 \setcounter{table}{0}

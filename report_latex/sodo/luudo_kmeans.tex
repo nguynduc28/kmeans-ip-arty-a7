@@ -1,0 +1,55 @@
+% Lưu đồ thuật toán K-Means 2D và vòng lặp cập nhật tâm (Chuẩn ISO 5807 đen trắng)
+\begin{tikzpicture}[sodo, node distance=0.40cm]
+  \node[fcstart, minimum width=2.8cm] (start) {\textbf{Bắt đầu}};
+
+  \node[fcio, text width=7.2cm, below=of start] (inpts)
+    {Nhập 4 tâm khởi tạo $C[0..3]$ và tập $N$ điểm $(p_x, p_y)$};
+
+  \node[fcproc, text width=7.8cm, below=of inpts] (clr)
+    {Xóa bộ tích lũy (\mh{SUM\_X, SUM\_Y, CNT = 0}), đặt $i = 0$};
+
+  \node[fcproc, text width=8.2cm, below=0.48cm of clr] (dist)
+    {Tính 4 bình phương khoảng cách: $d_k^2 = (p_{x,i} - c_{xk})^2 + (p_{y,i} - c_{yk})^2$};
+
+  \node[fcproc, text width=7.8cm, below=of dist] (argmin)
+    {Tìm cụm $k^* = \arg\min(d_k^2)$ theo phép \mh{<=} (ưu tiên chỉ số nhỏ)};
+
+  \node[fcproc, text width=8.2cm, below=of argmin] (acc)
+    {Cộng dồn \mh{SUM\_X[$k^*$] += $p_{x,i}$}, \mh{SUM\_Y[$k^*$] += $p_{y,i}$}, \mh{CNT[$k^*$] += 1}; $i \gets i + 1$};
+
+  \node[fcdec, text width=2.4cm, below=0.42cm of acc] (chkN)
+    {$i < N$?};
+
+  \node[fcproc, text width=8.2cm, below=0.48cm of chkN] (upd)
+    {Cập nhật tâm mới: \mh{c\_round\_div(SUM, CNT)} với mỗi cụm có $\text{CNT}[k] > 0$};
+
+  \node[fcdec, text width=3.6cm, below=0.42cm of upd] (chkconv)
+    {Tâm không đổi hoặc đạt vòng tối đa?};
+
+  \node[fcio, text width=6.6cm, below=0.48cm of chkconv] (outres)
+    {Xuất bộ tâm hội tụ $C[0..3]$ và nhãn phân cụm};
+
+  \node[fcstart, minimum width=2.8cm, below=of outres] (stop) {\textbf{Kết thúc}};
+
+  % Điểm nối trên trục chính
+  \coordinate (join_pt) at ($(clr.south)!0.5!(dist.north)$);
+  \coordinate (join_iter) at ($(inpts.south)!0.5!(clr.north)$);
+
+  % Nhánh nối dọc chính
+  \draw[dl] (start) -- (inpts);
+  \draw[dl] (inpts) -- (clr);
+  \draw[dl] (clr) -- (dist);
+  \draw[dl] (dist) -- (argmin);
+  \draw[dl] (argmin) -- (acc);
+  \draw[dl] (acc) -- (chkN);
+  \draw[dl] (chkN.south) -- node[nhan, right, pos=0.42]{Sai} (upd.north);
+  \draw[dl] (upd) -- (chkconv);
+  \draw[dl] (chkconv.south) -- node[nhan, right, pos=0.42]{Đúng} (outres.north);
+  \draw[dl] (outres) -- (stop);
+
+  % Vòng lặp điểm i < N (nhánh trái)
+  \draw[dl] (chkN.west) -- node[nhan, above, pos=0.5]{Đúng} (-4.85, 0 |- chkN.west) |- (join_pt);
+
+  % Vòng lặp cập nhật tâm theo epoch (nhánh phải)
+  \draw[dl] (chkconv.east) -- node[nhan, above, pos=0.45]{Sai} (4.95, 0 |- chkconv.east) |- (join_iter);
+\end{tikzpicture}

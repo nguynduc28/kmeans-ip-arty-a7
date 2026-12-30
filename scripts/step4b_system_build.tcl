@@ -1,5 +1,6 @@
-# Step 5b: Synthesis, Implementation, Bitstream & Export design_1_wrapper.xsa
-set proj_dir "C:/TKHTN/KMeans_IP/kmeans_system"
+# Step 4b: Synthesis, Implementation, Bitstream & Export design_1_wrapper.xsa
+set base_dir [file normalize [file join [file dirname [info script]] ..]]
+set proj_dir "${base_dir}/build/kmeans_system"
 open_project "${proj_dir}/kmeans_system.xpr"
 
 launch_runs synth_1 -jobs 8
@@ -15,5 +16,5 @@ if {[get_property PROGRESS [get_runs impl_1]] != "100%"} {
 }
 
 write_hw_platform -fixed -include_bit -force -file "${proj_dir}/design_1_wrapper.xsa"
-puts "STEP5B_HW_COMPLETE"
+puts "STEP4B_HW_COMPLETE"
 close_project

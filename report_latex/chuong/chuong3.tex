@@ -1,60 +1,60 @@
 \section{THIẾT KẾ LÕI \code{kmeans\_core} VÀ CUSTOM IP \code{kmeans\_ip}}\label{ch3}
 
-\subsection{Phân cấp kiến trúc khối IP}
+\subsection{Phân cấp mô-đun khối IP}
 
-Theo chuẩn đóng gói Custom IP của Xilinx~\cite{ug1118}, khối \code{kmeans\_ip\_v1\_0} được phân cấp rõ ràng thành ba tệp VHDL nhằm tách biệt phần giao tiếp bus hệ thống với phần lõi tính toán thuật toán:
+Theo hướng dẫn đóng gói Custom IP của Xilinx UG1118~\cite{ug1118}, khối \code{kmeans\_ip\_v1\_0} được chia thành ba tệp VHDL nằm trong thư mục \code{ip\_repo/kmeans\_ip\_1\_0/hdl/} để tách phần giao tiếp bus khỏi phần lõi tính toán:
 
 \begin{itemize}
-\item \textbf{\code{kmeans\_ip\_v1\_0.vhd} (Cấp đỉnh --- Top Wrapper):} Định nghĩa các tham số cấu hình \code{C\_S00\_AXI\_DATA\_WIDTH = 32}, \code{C\_S00\_AXI\_ADDR\_WIDTH = 7} cùng giao diện bus \code{S00\_AXI} và cổng ra vật lý ngoài bus \code{cluster\_led[3:0]}.
-\item \textbf{\code{kmeans\_ip\_v1\_0\_S00\_AXI.vhd} (Giao diện Slave AXI4-Lite):} Quản lý bắt tay 5 kênh AXI4-Lite, lưu trữ bốn thanh ghi tâm cụm, sinh xung kích 1 chu kỳ \code{clear\_acc\_pulse} và \code{point\_valid\_pulse}, đồng thời ghép kênh đọc toàn bộ 25 thanh ghi 32 bit (\code{0x00..0x60}).
-\item \textbf{\code{kmeans\_core.vhd} (Lõi tăng tốc K-Means):} Thực thi pipeline 3 tầng tính bình phương khoảng cách, so sánh tìm cực tiểu, giải mã LED one-hot và cộng dồn tích lũy 32 bit.
+\item \code{kmeans\_ip\_v1\_0.vhd} (cấp đỉnh): khai báo tham số \code{C\_S00\_AXI\_DATA\_WIDTH = 32}, \code{C\_S00\_AXI\_ADDR\_WIDTH = 7}, giao diện bus \code{S00\_AXI} và cổng ra \code{cluster\_led[3:0]} nối ra chân LED trên bo mạch.
+\item \code{kmeans\_ip\_v1\_0\_S00\_AXI.vhd} (giao diện Slave AXI4-Lite): thực hiện bắt tay 5 kênh, lưu bốn thanh ghi tâm cụm, tạo xung kích 1 chu kỳ \code{clear\_acc\_pulse} và \code{point\_valid\_pulse}, đồng thời ghép kênh đọc cho 25 thanh ghi từ \code{0x00} đến \code{0x60}.
+\item \code{kmeans\_core.vhd} (lõi tính toán): thực hiện pipeline 3 tầng tính bình phương khoảng cách, so sánh cực tiểu, giải mã LED one-hot và cộng dồn tổng 32 bit.
 \end{itemize}
 
-\hinhve{phancap_ip}{Cấu trúc phân tầng 3 mô-đun và các tín hiệu giao tiếp của \code{kmeans\_ip\_v1\_0}}{h_phancap_ip}
+\hinhve{phancap_ip}{Cấu trúc phân tầng ba mô-đun và các đường tín hiệu trong \code{kmeans\_ip\_v1\_0}}{h_phancap_ip}
 
-Bảng~\ref{b_cong_core} tóm tắt giao tiếp cổng của thực thể lõi \code{kmeans\_core} ở cấp RTL.
+Bảng~\ref{b_cong_core} liệt kê các cổng vào/ra của thực thể \code{kmeans\_core}.
 
 \begin{table}[H]\centering\tablefont
 \caption{Đặc tả cổng vào/ra của lõi tính toán \code{kmeans\_core}}\label{b_cong_core}
 \begin{tabular}{|M{3.0cm}|N{1.0cm}|N{3.7cm}|M{6.6cm}|}
 \hline
 \daut{Tên tín hiệu} & \dau{Chiều} & \dau{Kiểu / Độ rộng} & \dau{Chức năng} \\ \hline
-\code{clk, rst\_n} & vào & \code{std\_logic} & Xung nhịp 100\,MHz và tín hiệu reset tích cực thấp \\ \hline
-\code{clear\_acc, acc\_en} & vào & \code{std\_logic} & Xóa đồng bộ các bộ tích lũy/cờ; cho phép cộng dồn \\ \hline
+\code{clk, rst\_n} & vào & \code{std\_logic} & Xung nhịp 100\,MHz và reset tích cực thấp \\ \hline
+\code{clear\_acc, acc\_en} & vào & \code{std\_logic} & Xóa đồng bộ các bộ tích lũy/cờ; bật chế độ cộng dồn \\ \hline
 \code{point\_valid} & vào & \code{std\_logic} & Xung 1 chu kỳ báo tọa độ \code{(px\_in, py\_in)} hợp lệ \\ \hline
-\code{px\_in, py\_in} & vào & \code{signed(7:0)} & Tọa độ điểm dữ liệu cần phân cụm (\code{int8}) \\ \hline
+\code{px\_in, py\_in} & vào & \code{signed(7:0)} & Tọa độ điểm cần gán cụm (\code{int8}) \\ \hline
 \code{cx0..3, cy0..3} & vào & \code{signed(7:0)} & Tọa độ bốn tâm cụm $C_0..C_3$ (\code{int8}) \\ \hline
 \code{busy, result\_valid} & ra & \code{std\_logic} & Cờ bận pipeline; cờ báo đã có kết quả hợp lệ \\ \hline
-\code{cluster\_id} & ra & \code{unsigned(1:0)} & Chỉ số cụm thắng cuộc ($0..3$) \\ \hline
+\code{cluster\_id} & ra & \code{unsigned(1:0)} & Chỉ số cụm thắng ($0..3$) \\ \hline
 \code{min\_dist2, dist2\_0..3} & ra & \code{unsigned(17:0)} & Bình phương khoảng cách nhỏ nhất và của từng cụm \\ \hline
 \code{sum\_x0..3, sum\_y0..3} & ra & \code{signed(31:0)} & Tổng tích lũy tọa độ $X, Y$ của từng cụm \\ \hline
-\code{cnt0..3, total\_pts} & ra & \code{unsigned(31:0)} & Số điểm tích lũy mỗi cụm và tổng điểm toàn lô \\ \hline
+\code{cnt0..3, total\_pts} & ra & \code{unsigned(31:0)} & Số điểm tích lũy mỗi cụm và tổng toàn lô \\ \hline
 \code{cluster\_led} & ra & \code{std\_logic\_\-vector(3:0)} & Mã one-hot \code{0001/0010/0100/1000} ra \code{LD4..LD7} \\ \hline
 \end{tabular}
 \end{table}
 
-\subsection{Vi kiến trúc Pipeline 3 tầng và tối ưu đường găng}
+\subsection{Vi kiến trúc Pipeline 3 tầng và sửa lỗi đường găng}
 
-Trong phiên bản thử nghiệm ban đầu, lõi \code{kmeans\_core} được thiết kế theo mô hình 2 tầng: Tầng 1 tính song song bốn khoảng cách $d_k^2$, Tầng 2 gộp chung cả cây so sánh tìm cực tiểu lẫn bộ cộng tích lũy 32 bit vào cùng một chu kỳ. Khi tổng hợp toàn hệ thống ở 100\,MHz, đường nối từ thanh ghi \code{dist2\_s1} qua cây so sánh, bộ chọn MUX tới bộ cộng 32 bit \code{sum\_y\_r} dài tới 16 mức logic (11 tầng \code{CARRY4} và 5 tầng \code{LUT}), gây trễ \code{10,267\,ns} và vi phạm thời gian thiết lập $\text{WNS} = -0{,}580$\,ns trên 102 điểm đầu cuối.
+Ở bản thử nghiệm ban đầu, \code{kmeans\_core} mới chia làm 2 tầng: Tầng 1 tính bốn bình phương khoảng cách $d_k^2$, còn Tầng 2 gộp chung cả cây so sánh tìm cực tiểu và cụm thanh ghi cộng dồn 32 bit trong cùng một chu kỳ xung nhịp. Khi đi dây thực tế ở 100\,MHz, đường nối từ thanh ghi \code{dist2\_s1} qua cây so sánh và bộ chọn MUX tới thanh ghi cộng \code{sum\_y\_r} đi qua 16 mức logic (11 \code{CARRY4} và 5 \code{LUT}), gây trễ \code{10,267\,ns} và vi phạm thời gian thiết lập ($\text{WNS} = -0{,}580$\,ns trên 102 điểm đầu cuối).
 
-Giải pháp triệt để là tách đôi Tầng 2 thành hai tầng độc lập (Hình~\ref{h_pipeline_3tang}), biến lõi thành \textbf{pipeline 3 tầng} có nhịp hoạt động rõ ràng:
+Để cắt đường găng này, em tách đôi Tầng 2 cũ thành Tầng 2 và Tầng 3 riêng biệt như Hình~\ref{h_pipeline_3tang}:
 
 \begin{enumerate}
-\item \textbf{Tầng 1 (Tính song song $\Delta$ và $d_k^2$):} Khi \code{point\_valid = '1'}, bốn nhánh song song thực hiện phép trừ có dấu 9 bit, hai phép nhân bình phương 9$\times$9 bit và phép cộng 18 bit để chốt bốn giá trị \code{dist2\_s1(0..3)} cùng \code{px\_s1, py\_s1, acc\_en\_s1, valid\_s1} vào cụm thanh ghi S1 (tổng 90 FF).
-\item \textbf{Tầng 2 (Cây so sánh Argmin 2 mức):} Khi \code{valid\_s1 = '1'}, hai bộ so sánh mức 1 ($d_0^2 \le d_1^2$ và $d_2^2 \le d_3^2$) chạy song song, theo sau bởi bộ so sánh mức 2 tìm nhánh thắng chung kết. Kết quả \code{win\_id\_s2}, \code{win\_d\_s2} và bản sao dữ liệu được chốt vào cụm thanh ghi S2 (110 FF), cô lập hoàn toàn bộ cộng 32 bit khỏi cây so sánh.
-\item \textbf{Tầng 3 (Giải mã đầu ra và Tích lũy 32 bit):} Khi \code{valid\_s2 = '1'}, mạch chốt \code{cluster\_id\_r}, \code{min\_dist2\_r}, \code{dist2\_r}, giải mã one-hot \code{cluster\_led\_r}, dựng cờ \code{result\_valid\_r <= '1'}, đồng thời nếu \code{acc\_en\_s2 = '1'} sẽ cộng \code{px\_s2, py\_s2} và tăng bộ đếm cụm tương ứng lên 1.
+\item Tầng 1 tính song song bốn khoảng cách: khi \code{point\_valid = '1'}, bốn nhánh thực hiện phép trừ có dấu 9 bit, hai phép nhân bình phương 9$\times$9 bit và phép cộng 18 bit rồi chốt \code{dist2\_s1(0..3)} cùng \code{px\_s1, py\_s1, acc\_en\_s1, valid\_s1} vào nhóm thanh ghi S1 (90 FF).
+\item Tầng 2 chạy cây so sánh cực tiểu: khi \code{valid\_s1 = '1'}, hai bộ so sánh mức 1 ($d_0^2 \le d_1^2$ và $d_2^2 \le d_3^2$) tìm ra hai nhánh thắng, sau đó bộ so sánh mức 2 chọn nhánh nhỏ nhất và chốt \code{win\_id\_s2, win\_d\_s2} vào nhóm thanh ghi S2 (110 FF), tách bộ cộng 32 bit khỏi cây so sánh.
+\item Tầng 3 xuất kết quả và cộng dồn: khi \code{valid\_s2 = '1'}, mạch cập nhật \code{cluster\_id\_r}, \code{min\_dist2\_r}, \code{dist2\_r}, giải mã one-hot \code{cluster\_led\_r} và bật \code{result\_valid\_r <= '1'}. Nếu \code{acc\_en\_s2 = '1'}, bộ cộng sẽ dồn \code{px\_s2, py\_s2} vào bộ tích lũy có dấu 32 bit của cụm thắng và tăng bộ đếm thêm 1.
 \end{enumerate}
 
-\hinhve{pipeline_3tang}{Kiến trúc đường ống 3 tầng của lõi \code{kmeans\_core} sau tối ưu đường găng}{h_pipeline_3tang}
+\hinhve{pipeline_3tang}{Kiến trúc đường ống 3 tầng của lõi \code{kmeans\_core} sau khi tách đường găng}{h_pipeline_3tang}
 
-Để điều phối bus không cần độ trễ cố định, tín hiệu trạng thái bận được tạo tổ hợp tức thời:
+Tín hiệu trạng thái bận \code{busy} được nối tổ hợp trực tiếp từ cả ba tầng để phần mềm không phải đếm chu kỳ trễ bằng tay:
 \begin{equation}
 \text{busy} = \text{point\_valid} \lor \text{valid\_s1} \lor \text{valid\_s2}
 \end{equation}
-Bảng~\ref{b_lich_pipeline} minh họa dòng chảy dữ liệu qua ba tầng theo từng cạnh lên xung nhịp đối với một điểm đơn lẻ lẫn chế độ bơm luồng liên tục (streaming) 1 điểm mỗi chu kỳ.
+Bảng~\ref{b_lich_pipeline} mô tả thứ tự xử lý qua từng cạnh lên xung nhịp khi nạp liên tiếp ba điểm $P_0, P_1, P_2$. Một điểm riêng lẻ mất 3 chu kỳ ($30$\,ns ở 100\,MHz) để cho kết quả; ở chế độ cấp luồng liên tục, lõi nhận 1 điểm mới ở mỗi chu kỳ.
 
 \begin{table}[H]\centering\tablefont
-\caption{Lịch thực thi theo chu kỳ xung nhịp của pipeline 3 tầng (lô luồng $P_0, P_1, P_2$)}\label{b_lich_pipeline}
+\caption{Lịch thực thi theo chu kỳ xung nhịp của pipeline 3 tầng với luồng ba điểm $P_0, P_1, P_2$}\label{b_lich_pipeline}
 \begin{tabular}{|N{1.4cm}|N{2.2cm}|N{2.2cm}|N{2.3cm}|N{2.5cm}|M{2.8cm}|}
 \hline
 \daut{Chu kỳ} & \dau{Đầu vào lõi} & \dau{Thanh ghi S1} & \dau{Thanh ghi S2} & \dau{Đầu ra / Tích lũy} & \dau{Trạng thái \code{busy}} \\ \hline
@@ -67,17 +67,11 @@ $T_5$ & \code{valid=0} & trống & trống & \textbf{KQ $P_2$ xong} & \code{'0'}
 \end{tabular}
 \end{table}
 
-Như vậy, một điểm dữ liệu đơn lẻ có độ trễ chính xác \textbf{3 chu kỳ xung nhịp} ($30$\,ns tại 100\,MHz) từ khi \code{point\_valid} lên cao cho tới khi \code{busy} hạ xuống \code{'0'}, trong khi ở chế độ bơm liên tục (sử dụng trong bài kiểm tra 6 của testbench lõi) mạch cho thông lượng \textbf{1 điểm/chu kỳ} ($100\text{ triệu điểm/giây}$ ở mức lõi). Ngoài ra, khi \code{clear\_acc = '1'}, cả ba tầng (\code{valid\_s1}, \code{valid\_s2}, \code{result\_valid\_r}, \code{cluster\_led\_r}) và 13 thanh ghi tích lũy đều được xóa đồng bộ ngay trong một xung nhịp.
+Về giới hạn tích lũy và thứ tự xóa dữ liệu, vì mỗi tọa độ \code{px\_in, py\_in} chỉ nằm trong đoạn $[-128, 127]$ nên thanh ghi cộng dồn có dấu 32 bit ($\pm 2^{31}-1$) chứa được hơn $16{,}7$ triệu điểm cho mỗi cụm ở biên cực trị $-128$ mà không bị tràn, đủ lớn cho các lô điểm dữ liệu lưu trong BRAM. Trong khối logic RTL của ba tầng, điều kiện \code{if clear\_acc = '1'} được đặt ưu tiên trước \code{point\_valid}, \code{valid\_s1} và \code{valid\_s2}; vì vậy khi kích \code{clear\_acc}, toàn bộ pipeline và 13 bộ tích lũy sẽ về 0 trong một xung nhịp. Chương trình C (\code{sw/main.c}) luôn chờ \code{busy = 0} xong hoàn toàn cho lô hiện tại trước khi ghi lệnh \code{clear\_acc} cho vòng lặp mới.
 
 \subsection{Giao diện AXI4-Lite Slave và bản đồ 25 thanh ghi}
 
-Khối bao chuẩn do Vivado sinh ra mặc định chỉ có 4 thanh ghi (độ rộng địa chỉ 4 bit, tổng 16 byte). Để ánh xạ toàn bộ 25 thanh ghi điều khiển, kết quả và 13 bộ đếm tích lũy (từ địa chỉ \code{0x00} đến \code{0x60}, tổng 100 byte), thiết kế mở rộng thông số như sau:
-\begin{itemize}
-\item Đặt \code{C\_S00\_AXI\_ADDR\_WIDTH = 7} (bus địa chỉ 7 bit \code{6 downto 0}, không gian 128 byte).
-\item Đặt giá trị \code{ADDR\_LSB = 2} (bỏ qua 2 bit thấp đánh địa chỉ theo từ 32 bit) kết hợp \code{OPT\_MEM\_ADDR\_BITS = 4} nhằm tạo bộ giải mã 5 bit \code{loc\_addr = axi\_awaddr(6 downto 2)} hỗ trợ tối đa 32 thanh ghi từ \code{0x00} tới \code{0x7C}.
-\end{itemize}
-
-Hình~\ref{h_thanhghi_bit} và Bảng~\ref{b_regmap} mô tả chi tiết cấu trúc đóng gói bit và địa chỉ của toàn bộ 25 thanh ghi nhớ của \code{kmeans\_ip}.
+Khung AXI4-Lite mặc định do Vivado tạo ban đầu chỉ hỗ trợ 4 thanh ghi (địa chỉ 4 bit, 16 byte). Để ánh xạ đủ 25 thanh ghi (offset \code{0x00} đến \code{0x60}), tệp \code{kmeans\_ip\_v1\_0\_S00\_AXI.vhd} mở rộng \code{C\_S00\_AXI\_ADDR\_WIDTH = 7} (128 byte), giữ \code{ADDR\_LSB = 2} (bỏ 2 bit thấp khi đánh địa chỉ theo từ 32 bit) và đặt \code{OPT\_MEM\_ADDR\_BITS = 4} để tạo bộ giải mã 5 bit \code{loc\_addr = axi\_awaddr(6 downto 2)} cho tối đa 32 thanh ghi. Hình~\ref{h_thanhghi_bit} và Bảng~\ref{b_regmap} trình bày chi tiết từng trường bit và địa chỉ offset.
 
 \hinhve{thanhghi_bit}{Cấu trúc trường bit bên trong các thanh ghi điều khiển và dữ liệu chính}{h_thanhghi_bit}
 
@@ -99,25 +93,19 @@ Hình~\ref{h_thanhghi_bit} và Bảng~\ref{b_regmap} mô tả chi tiết cấu t
 \code{0x2C..0x34} & \code{SUM\_X1, SUM\_Y1, CNT1} & R & Tổng \code{px, py} (\code{int32}) và số điểm (\code{uint32}) thuộc cụm $C_1$ \\ \keBang
 \code{0x38..0x40} & \code{SUM\_X2, SUM\_Y2, CNT2} & R & Tổng \code{px, py} (\code{int32}) và số điểm (\code{uint32}) thuộc cụm $C_2$ \\ \keBang
 \code{0x44..0x4C} & \code{SUM\_X3, SUM\_Y3, CNT3} & R & Tổng \code{px, py} (\code{int32}) và số điểm (\code{uint32}) thuộc cụm $C_3$ \\ \keBang
-\code{0x50} & \code{TOTAL\_PTS} & R & Tổng số điểm đã được nạp khi \code{acc\_en = 1} (\code{uint32}) \\ \keBang
+\code{0x50} & \code{TOTAL\_PTS} & R & Tổng số điểm đã nạp khi \code{acc\_en = 1} (\code{uint32}) \\ \keBang
 \code{0x54..0x60} & \code{DIST2\_0..3} & R & Giá trị $d_0^2, d_1^2, d_2^2, d_3^2$ (18 bit) của điểm vừa xử lý gần nhất \\ \keBang
 \end{longtable}}
 
-Cơ chế sinh xung tự xóa 1 chu kỳ (Write-1-to-Pulse --- W1P) được cài đặt ở đầu tiến trình ghi đồng bộ trong \code{kmeans\_ip\_v1\_0\_S00\_AXI.vhd}: ngay trước câu lệnh kiểm tra điều kiện ghi \code{if (slv\_reg\_wren = '1')}, hai tín hiệu \code{clear\_acc\_pulse <= '0'} và \code{point\_valid\_pulse <= '0'} được gán mặc định về mức 0. Chỉ khi có giao dịch ghi hợp lệ vào \code{0x10} (với bit 1 bằng \code{1} và \code{WSTRB(0) = '1'}) hoặc ghi vào \code{0x14}, xung kích tương ứng mới lên mức \code{'1'} đúng một chu kỳ xung nhịp rồi tự động hạ xuống ở chu kỳ kế tiếp. Điều này bảo đảm phần mềm C không phải mất thêm lệnh ghi xóa cờ bằng tay, đồng thời tránh hoàn toàn lỗi kích đúp một điểm dữ liệu hai lần.
+Ở đầu tiến trình ghi đồng bộ trong \code{kmeans\_ip\_v1\_0\_S00\_AXI.vhd}, hai tín hiệu \code{clear\_acc\_pulse} và \code{point\_valid\_pulse} được gán mặc định về \code{'0'} trước nhánh kiểm tra ghi thanh ghi. Khi Master ghi giá trị có bit 1 bằng \code{1} vào \code{0x10} (với \code{WSTRB(0) = '1'}) hoặc ghi vào \code{0x14}, xung tương ứng lên \code{'1'} đúng một chu kỳ xung nhịp rồi tự hạ xuống ở chu kỳ sau. Cách làm này giúp phần mềm không cần thêm lệnh ghi xóa bit điều khiển và tránh kích đúp một điểm hai lần. Ngoài ra, logic ghi ở \code{0x14} kiểm tra riêng \code{WSTRB(0)} và \code{WSTRB(1)} để giữ nguyên byte còn lại trong \code{slv\_reg\_pt} khi truy cập lẻ từng byte.
 
-Ngoài ra, khi Master ghi từng byte riêng lẻ qua \code{WSTRB} vào thanh ghi \code{POINT\_IN} (\code{0x14}), logic kiểm tra \code{WSTRB(0)} và \code{WSTRB(1)} để giữ nguyên byte còn lại từ thanh ghi \code{slv\_reg\_pt}, bảo đảm tính toàn vẹn ngay cả khi truy cập 8 bit hoặc 16 bit.
+\subsection{Đóng gói IP theo chuẩn UG1118 và driver Vitis}
 
-\subsection{Quy trình đóng gói IP chuẩn UG1118 và driver Vitis}
-
-Khối IP được đóng gói thông qua kịch bản tự động \code{step2a\_gen\_ip.tcl} và \code{step2b\_package\_ip.tcl} bám sát chuẩn UG1118~\cite{ug1118}:
+Các kịch bản \code{step2a\_gen\_ip.tcl} (dùng khi tạo khung IP rỗng ban đầu) và \code{step2b\_package\_ip.tcl} thực hiện quy trình đóng gói chuẩn UG1118~\cite{ug1118}:
 \begin{enumerate}
-\item Khởi tạo khung IP AXI4-Lite ban đầu bằng lệnh Create and Package New IP, nạp ba tệp nguồn RTL (\code{kmeans\_core.vhd}, \code{kmeans\_ip\_\-v1\_0\_\-S00\_AXI.vhd} và \code{kmeans\_ip\_\-v1\_0.vhd}) làm Top \code{kmeans\_ip\_v1\_0}.
-\item Chạy tổng hợp Out-of-Context (\code{synth\_design -mode out\_of\_context}) xác nhận 0 lỗi cú pháp trên part \code{xc7a35ticsg324-1L}.
-\item Mở lõi \code{component.xml} thông qua API \code{ipx::open\_core}, đồng bộ tệp, cổng và tham số bằng \code{ipx::merge\_\-project\_\-changes}.
-\item Ép tham số \code{C\_S00\_AXI\_ADDR\_WIDTH = 7} trên cả HDL và User Parameter rồi gộp lại cổng để Vivado cập nhật độ rộng vector \code{s00\_axi\_awaddr[6:0]} và \code{s00\_axi\_araddr[6:0]}.
-\item Bổ sung vào driver Vitis (\code{drivers/\-kmeans\_ip\_v1\_0/\-src/kmeans\_ip.h}) toàn bộ 25 hằng số offset \code{KMEANS\_REG\_*} và mặt nạ \code{KMEANS\_CTRL\_*}; đồng thời vá tệp \code{Makefile} của driver từ dạng câu lệnh shell dễ lỗi trên Windows sang \code{LIBSOURCES=\$(wildcard *.c)} để tiến trình \code{make} của Vitis biên dịch ổn định \code{kmeans\_ip.o} và \code{kmeans\_ip\_selftest.o} vào thư viện \code{libxil.a}.
-\item Sinh tệp giao diện cấu hình GUI trong thư mục \code{xgui}, cập nhật checksum, kiểm tra toàn vẹn bằng lệnh \code{ipx::check\_\-integrity} và lưu hoàn chỉnh gói IP.
+\item Nạp ba tệp nguồn RTL (\code{kmeans\_core.vhd}, \code{kmeans\_ip\_\-v1\_0\_\-S00\_AXI.vhd}, \code{kmeans\_ip\_\-v1\_0.vhd}) làm Top \code{kmeans\_ip\_v1\_0} và chạy tổng hợp Out-of-Context xác nhận 0 lỗi trên \code{xc7a35ticsg324-1L}.
+\item Mở \code{component.xml} bằng lệnh \code{ipx::open\_core}, đồng bộ danh sách tệp, cổng và tham số qua \code{ipx::merge\_\-project\_\-changes}.
+\item Đặt tham số \code{C\_S00\_AXI\_ADDR\_WIDTH = 7} ở cả mức HDL và User Parameter rồi gộp lại cổng để Vivado cập nhật đúng \code{s00\_axi\_awaddr[6:0]} và \code{s00\_axi\_araddr[6:0]}.
+\item Cập nhật driver C (\code{drivers/\-kmeans\_ip\_v1\_0/\-src/kmeans\_ip.h}) với 25 địa chỉ \code{KMEANS\_REG\_*} và sửa \code{Makefile} của driver sang \code{LIBSOURCES=\$(wildcard *.c)} để lệnh \code{make} của Vitis trên Windows biên dịch được \code{kmeans\_ip.o} và \code{kmeans\_ip\_selftest.o} vào \code{libxil.a}.
+\item Sinh giao diện cấu hình \code{xgui}, cập nhật checksum, kiểm tra toàn vẹn bằng \code{ipx::check\_\-integrity} và lưu hoàn tất gói IP.
 \end{enumerate}
-
-\ketchuong
-Chương III đã hoàn thiện thiết kế lõi \code{kmeans\_core} với pipeline 3 tầng khép kín 100\,MHz, ánh xạ đầy đủ 25 thanh ghi AXI4-Lite kèm xung W1P và quy trình đóng gói chuẩn UG1118. Chương IV tiếp theo trình bày quá trình kiểm chứng chức năng đa tầng trước khi đưa vào SoC thực tế.

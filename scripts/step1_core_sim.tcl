@@ -1,12 +1,14 @@
-# Step 2: Standalone kmeans_core Vivado project, OOC synth check & XSIM
-set base_dir "C:/TKHTN/KMeans_IP"
-set proj_dir "${base_dir}/kmeans_core_sim"
+# Step 1: Standalone kmeans_core Vivado project, OOC synth check & XSIM
+set base_dir [file normalize [file join [file dirname [info script]] ..]]
+set build_dir "${base_dir}/build"
+file mkdir $build_dir
+set proj_dir "${build_dir}/kmeans_core_sim"
 
 create_project kmeans_core_sim $proj_dir -part xc7a35ticsg324-1L -force
 set_property board_part digilentinc.com:arty-a7-35:part0:1.0 [current_project]
 set_property target_language VHDL [current_project]
 
-add_files -norecurse "${base_dir}/rtl/kmeans_core.vhd"
+add_files -norecurse "${base_dir}/ip_repo/kmeans_ip_1_0/hdl/kmeans_core.vhd"
 add_files -fileset sim_1 -norecurse "${base_dir}/tb/tb_kmeans_core.vhd"
 set_property top kmeans_core [current_fileset]
 set_property top tb_kmeans_core [get_filesets sim_1]
@@ -20,6 +22,6 @@ puts "KMEANS_CORE_SYNTH_OK"
 close_design
 
 launch_simulation -simset sim_1 -mode behavioral
-puts "STEP2_CORE_SIM_COMPLETE"
+puts "STEP1_CORE_SIM_COMPLETE"
 close_sim
 close_project

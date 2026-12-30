@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 PC UART Interactive Demo for FPGA kmeans_ip (Arty A7-35 @ 115200 baud)
-Reads TRAINED_CENTROIDS from src_sw/kmeans_dataset.h and compares FPGA output
+Reads TRAINED_CENTROIDS from sw/kmeans_dataset.h and compares FPGA output
 against Python bit-exact reference model.
 """
 

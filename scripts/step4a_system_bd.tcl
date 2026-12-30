@@ -1,7 +1,9 @@
-# Step 5a: Build & validate full MicroBlaze system with custom kmeans_ip_0
+# Step 4a: Build & validate full MicroBlaze system with custom kmeans_ip_0
 # Target: Arty A7-35 (xc7a35ticsg324-1L), clk_wiz_1 RESET_TYPE = ACTIVE_LOW, 128KB BRAM
-set base_dir "C:/TKHTN/KMeans_IP"
-set proj_dir "${base_dir}/kmeans_system"
+set base_dir [file normalize [file join [file dirname [info script]] ..]]
+set build_dir "${base_dir}/build"
+file mkdir $build_dir
+set proj_dir "${build_dir}/kmeans_system"
 set repo_dir "${base_dir}/ip_repo"
 
 create_project kmeans_system $proj_dir -part xc7a35ticsg324-1L -force
@@ -94,4 +96,4 @@ add_files -norecurse $wrapper_file
 set_property top design_1_wrapper [current_fileset]
 update_compile_order -fileset sources_1
 close_project
-puts "STEP5A_BD_VALIDATED_OK"
+puts "STEP4A_BD_VALIDATED_OK"

@@ -12,7 +12,9 @@ report_latex/*.nav
 report_latex/*.snm
 report_latex/*.vrb
 report_latex/main.pdf
-report_latex/qr_standalone.*
+
+# Vivado / Vitis local rebuild outputs
+build/
 
 # Python / OS / IDE
 __pycache__/

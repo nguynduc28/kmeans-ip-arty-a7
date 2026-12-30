@@ -4,9 +4,8 @@
 \documentclass[12pt,a4paper]{article}
 
 \def\RepoURL{https://github.com/nguynduc28/kmeans-ip-arty-a7}
-\newcommand{\GitHubQR}[1][3.1cm]{\qrcode[height=#1]{https://github.com/nguynduc28/kmeans-ip-arty-a7}}
 
-% Cỡ chữ thân bài 12.5pt giúp bố cục 30-40 trang cân đối, không rỗng trang
+% Cỡ chữ thân bài 12.5pt giữ bố cục 30-40 trang cân đối
 \makeatletter
 \renewcommand\normalsize{\@setfontsize\normalsize{12.5}{14.5}\abovedisplayskip 9\p@ \@plus2\p@ \@minus4\p@\abovedisplayshortskip 3\p@ \@plus2\p@\belowdisplayshortskip 5\p@ \@plus2\p@ \@minus3\p@\belowdisplayskip\abovedisplayskip\let\@listi\@listI}
 \renewcommand\small{\@setfontsize\small{11}{13}\abovedisplayskip 8\p@ \@plus2\p@ \@minus4\p@\belowdisplayskip\abovedisplayskip\let\@listi\@listI}
@@ -16,7 +15,7 @@
 \renewcommand\LARGE{\@setfontsize\LARGE{19.5}{23}}
 \makeatother
 
-% ---------------------------------------------------------------- Trang (chuẩn học phần: trái 3cm, phải 2cm, trên/dưới 2.5cm)
+% ---------------------------------------------------------------- Trang (trái 3cm, phải 2cm, trên/dưới 2.5cm)
 \usepackage[a4paper,left=3cm,right=2cm,top=2.5cm,bottom=2.5cm,
             headheight=20pt,headsep=0.55cm,footskip=1.0cm]{geometry}
 
@@ -54,6 +53,7 @@
 % ---------------------------------------------------------------- Gói đồ họa, bảng, QR, trích mã
 \usepackage{graphicx}
 \usepackage{float}
+\usepackage{placeins}
 \usepackage[table]{xcolor}
 \usepackage{array,booktabs,tabularx,multirow,longtable}
 \usepackage[font={small,stretch=1.03},labelfont=bf,labelsep=period,justification=centering,skip=5pt]{caption}
@@ -67,7 +67,6 @@
 \usepackage{setspace}
 \usepackage{titlesec}
 \usepackage[titles]{tocloft}
-\usepackage[most]{tcolorbox}
 \usepackage{tikz}
 \usetikzlibrary{positioning,fit,arrows.meta,calc,backgrounds,decorations.pathreplacing,patterns,patterns.meta,shapes.geometric}
 \usepackage{pgfplots}\pgfplotsset{compat=1.17}
@@ -76,14 +75,14 @@
 \usepackage{fancyhdr}
 \usepackage{needspace}
 \usepackage{etoolbox}
-\usepackage{hyperref}
-\hypersetup{hidelinks,hypertexnames=false,
+\usepackage[colorlinks=true,linkcolor=blue!75!black,citecolor=red!75!black,urlcolor=magenta!80!black,hypertexnames=false]{hyperref}
+\hypersetup{
   pdftitle={Bao cao K-Means 2D INT8 IP tren FPGA Arty A7-35T},
   pdfauthor={Nguyen Trung Duc - DT070111}}
 \usepackage{bookmark}
 \usepackage{microtype}
 \usepackage{url}
-\urlstyle{same}
+\urlstyle{tt}
 
 % ---------------------------------------------------------------- Dàn đoạn văn
 \setlength{\parindent}{0.9cm}
@@ -166,7 +165,7 @@
 % ---------------------------------------------------------------- Đầu trang, chân trang
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Báo cáo Thiết kế hệ thống nhúng --- IP \mh{kmeans\_ip}}
+\fancyhead[L]{\small Báo cáo Thiết kế hệ thống nhúng: IP \code{kmeans\_ip}}
 \fancyhead[R]{\small Học viện Kỹ thuật Mật mã}
 \fancyfootoffset[L]{1cm}
 \fancyfoot[C]{\small\thepage}
@@ -195,14 +194,14 @@
 \input{chuong/cam_on}
 \clearpage\phantomsection
 \addcontentsline{toc}{section}{MỤC LỤC}
-{\small\setstretch{0.96}\tableofcontents}
+{\hypersetup{linkcolor=black}\small\setstretch{0.96}\tableofcontents}
 \input{chuong/viet_tat}
 \clearpage\phantomsection
 \addcontentsline{toc}{section}{DANH MỤC HÌNH VẼ}
-{\setstretch{1.06}\listoffigures}
+{\hypersetup{linkcolor=black}\setstretch{1.06}\listoffigures}
 \clearpage\phantomsection
 \addcontentsline{toc}{section}{DANH MỤC BẢNG BIỂU}
-{\setstretch{1.06}\listoftables}
+{\hypersetup{linkcolor=black}\setstretch{1.06}\listoftables}
 
 \clearpage
 \pagenumbering{arabic}

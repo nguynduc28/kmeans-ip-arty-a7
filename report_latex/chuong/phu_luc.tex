@@ -2,62 +2,53 @@
 \section*{PHỤ LỤC}
 \addcontentsline{toc}{section}{PHỤ LỤC}
 
-\subsection*{A. Kho mã nguồn GitHub và hướng dẫn tái lập hệ thống}
-\addcontentsline{toc}{subsection}{A. Kho mã nguồn GitHub và hướng dẫn tái lập hệ thống}
+\subsection*{A. Tổ chức kho mã nguồn và hướng dẫn tái lập}
+\addcontentsline{toc}{subsection}{A. Tổ chức kho mã nguồn và hướng dẫn tái lập}
 
-Toàn bộ mã nguồn VHDL, testbench mô phỏng, Custom IP đóng gói chuẩn UG1118, firmware C cho Vitis, tập lệnh Python, tệp chạy sẵn (\code{.bit/.xsa/.elf}), báo cáo Vivado và mã nguồn LaTeX của báo cáo này được lưu trữ tập trung để phục vụ việc kiểm tra và tái lập độc lập.
+Kho mã nguồn chứa các tệp VHDL gốc trong \code{ip\_repo/}, testbench mô phỏng, firmware C, tập lệnh Python, tệp chạy sẵn (\code{.bit/.xsa/.elf}), báo cáo tổng hợp Vivado 2022.2 và toàn bộ mã LaTeX của báo cáo này.
 
-\begin{tcolorbox}[colback=black!3, colframe=black!65, boxrule=0.8pt, arc=2pt, left=8pt, right=8pt, top=7pt, bottom=7pt]
-\noindent
-\begin{minipage}[c]{0.24\linewidth}
-  \centering\GitHubQR[3.0cm]
-\end{minipage}\hfill
-\begin{minipage}[c]{0.72\linewidth}
-  \textbf{Kho lưu trữ mã nguồn đề tài \code{kmeans\_ip}}\\[3pt]
-  Đường dẫn truy cập trực tiếp:\\[2pt]
-  {\small\url{\RepoURL}}\\[5pt]
-  {\footnotesize Quét mã QR bằng điện thoại hoặc trình đọc mã để mở toàn bộ mã nguồn RTL, mô phỏng XSIM, tệp nạp sẵn và báo cáo PDF hoàn chỉnh.}
-\end{minipage}
-\end{tcolorbox}
-
-Cấu trúc cây thư mục chính trong kho lưu trữ:
+Cấu trúc thư mục chính của dự án:
 \begin{maphu}
 kmeans-ip-arty-a7/
 |-- constraints/arty_a7_35.xdc   # Chan LD4..LD7 (H5, J5, T9, T10)
-|-- docs/ & prebuilt/            # BaoCao PDF, QR PNG, .bit, .xsa, .elf
-|-- ip_repo/kmeans_ip_1_0/       # Custom IP + driver C (Makefile Windows)
-|-- python/ & sw/                # train_kmeans.py, pc_uart_demo.py, main.c
-|-- reports/                     # utilization, timing, power reports (2022.2)
-|-- rtl/ & tb/                   # kmeans_core.vhd, tb_kmeans_core, AXI VIP
-`-- scripts/                     # step1..step4b & build_sw.tcl
+|-- docs/BaoCao_KMeans_IP_DT070111.pdf
+|-- ip_repo/kmeans_ip_1_0/       # Custom IP (kmeans_core.vhd, S00_AXI, driver C)
+|-- prebuilt/                    # design_1_wrapper.bit, .xsa, kmeans_app.elf
+|-- python/                      # train_kmeans.py, pc_uart_demo.py
+|-- reports/                     # utilization, timing, power reports (Vivado 2022.2)
+|-- scripts/                     # step1..step4b.tcl & build_sw.tcl (duong dan tuong doi)
+|-- sw/                          # main.c, kmeans_dataset.h
+`-- tb/                          # tb_kmeans_core.vhd, kmeans_ip_tb.sv
 \end{maphu}
 
-Các bước tái lập nhanh từ dòng lệnh:
+Các bước tái lập từ dòng lệnh (kết quả Vivado/Vitis lưu vào thư mục tạm \code{build/}):
 \begin{enumerate}
-\item \textbf{Sinh dữ liệu chuẩn Python:} \code{python python/train\_kmeans.py} để kiểm tra sai số lượng tử hóa và cập nhật \code{kmeans\_dataset.h}.
-\item \textbf{Mô phỏng và đóng gói IP:} mở Vivado 2022.2 Tcl Shell chạy tuần tự bốn kịch bản \code{step1\_\-core\_\-sim.tcl}, \code{step2a\_\-gen\_\-ip.tcl}, \code{step2b\_\-package\_\-ip.tcl} và \code{step3\_\-axi\_\-vip\_\-sim.tcl}.
-\item \textbf{Tổng hợp SoC và biên dịch ELF:} chạy các kịch bản \code{step4a\_\-system\_\-bd.tcl}, \code{step4b\_\-system\_\-build.tcl} cùng \code{xsct scripts/build\_sw.tcl} (hoặc dùng thẳng tệp trong \code{prebuilt/}).
-\item \textbf{Thử nghiệm UART (115200\,baud):} chạy \code{python python/pc\_uart\_demo.py --port COM15 --send-batch} sau khi nạp kit Arty A7-35T.
+\item Chạy \code{python python/train\_kmeans.py} để kiểm tra lại độ chính xác \code{int8}, xuất \code{sw/kmeans\_dataset.h} và biểu đồ phân bố cụm.
+\item Mở Vivado 2022.2 Tcl Shell chạy tuần tự \code{step1\_\-core\_\-sim.tcl}, \code{step2b\_\-package\_\-ip.tcl} và \code{step3\_\-axi\_\-vip\_\-sim.tcl} để mô phỏng lõi và kiểm tra đóng gói IP (kịch bản \code{step2a\_\-gen\_\-ip.tcl} chỉ dùng tạo khung IP trống ban đầu và có rào chắn tránh ghi đè gói IP sẵn có trong \code{ip\_repo/}).
+\item Chạy tiếp \code{step4a\_\-system\_\-bd.tcl}, \code{step4b\_\-system\_\-build.tcl} cùng \code{xsct scripts/build\_sw.tcl} để tạo bitstream và tệp \code{.elf} (hoặc nạp trực tiếp các tệp trong \code{prebuilt/}).
+\item Sau khi nạp bo mạch Arty A7-35T, chạy \code{python python/pc\_uart\_demo.py --port COM15 --send-batch} để kiểm thử UART ở 115200\,baud.
 \end{enumerate}
 
 \subsection*{B. Trích đoạn mã nguồn RTL cốt lõi}
 \addcontentsline{toc}{subsection}{B. Trích đoạn mã nguồn RTL cốt lõi}
 
-\tieude{B.1. Đường ống 3 tầng và bộ tích lũy 32 bit (\code{rtl/kmeans\_core.vhd})}
+\tieude{B.1. Đường ống 3 tầng (\code{ip\_repo/kmeans\_ip\_1\_0/hdl/kmeans\_core.vhd})}
 \begin{maphu}
 -- Stage 1: Parallel 9-bit delta & 18-bit squared distance
-if point_valid = '1' then
+if clear_acc = '1' then valid_s1 <= '0';
+elsif point_valid = '1' then
     for k in 0 to 3 loop
-        dx    := resize(px_in, 9) - resize(cx_vec(k), 9);
-        dy    := resize(py_in, 9) - resize(cy_vec(k), 9);
-        dist2_s1(k) <= unsigned(dx * dx) + unsigned(dy * dy);
+        dx := resize(px_in, 9) - resize(cx_vec(k), 9);
+        dy := resize(py_in, 9) - resize(cy_vec(k), 9);
+        dx_sq := unsigned(dx * dx); dy_sq := unsigned(dy * dy);
+        dist2_s1(k) <= dx_sq + dy_sq;
     end loop;
-    px_s1 <= px_in; py_s1 <= py_in;
-    acc_en_s1 <= acc_en; valid_s1 <= '1';
+    px_s1 <= px_in; py_s1 <= py_in; acc_en_s1 <= acc_en; valid_s1 <= '1';
 else valid_s1 <= '0'; end if;
 
 -- Stage 2: Argmin comparison tree (<= lowest-index tie-break)
-if valid_s1 = '1' then
+if clear_acc = '1' then valid_s2 <= '0';
+elsif valid_s1 = '1' then
     if dist2_s1(0) <= dist2_s1(1) then b01_id := "00"; b01_d := dist2_s1(0);
     else                              b01_id := "01"; b01_d := dist2_s1(1); end if;
     if dist2_s1(2) <= dist2_s1(3) then b23_id := "10"; b23_d := dist2_s1(2);
@@ -68,8 +59,12 @@ if valid_s1 = '1' then
     px_s2 <= px_s1; py_s2 <= py_s1; acc_en_s2 <= acc_en_s1; valid_s2 <= '1';
 else valid_s2 <= '0'; end if;
 
--- Stage 3: Output registers, LED decode & 32-bit accumulators
-if valid_s2 = '1' then
+-- Stage 3: Output registers, LED decode & per-cluster 32-bit accumulators
+if clear_acc = '1' then
+    result_valid_r <= '0'; cluster_led_r <= (others => '0');
+    sum_x_r <= (others => (others => '0')); sum_y_r <= (others => (others => '0'));
+    cnt_r <= (others => (others => '0')); total_pts_r <= (others => '0');
+elsif valid_s2 = '1' then
     cluster_id_r <= win_id_s2; min_dist2_r <= win_d_s2;
     dist2_r <= dist2_s2; result_valid_r <= '1';
     case win_id_s2 is

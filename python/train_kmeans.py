@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 K-Means 2D (int8, 4 centroids) PC Training & Bit-Exact Hardware Reference Model
-Student: Nguyen Trung Duc (DT070111) - Group J Hardware ML Capstone (kmeans_ip)
+Student: Nguyen Trung Duc (DT070111) - kmeans_ip
 """
 
-import os
+from pathlib import Path
 import numpy as np
 
 
@@ -89,7 +89,6 @@ def find_equidistant_tie_point(centroids) -> tuple[int, int] | None:
     tie_mask = (d[0] == d[1]) & (d[0] <= d[2]) & (d[0] <= d[3])
     coords = np.argwhere(tie_mask)
     if len(coords) > 0:
-        # Prefer tie point near origin / midpoint
         mid_x = (int(centroids[0][0]) + int(centroids[1][0])) // 2
         mid_y = (int(centroids[0][1]) + int(centroids[1][1])) // 2
         pts = [(int(xs[r, 0]), int(ys[0, c])) for r, c in coords]
@@ -126,18 +125,48 @@ def train_float_and_int8(train_pts: np.ndarray):
     return c_float, c_int8, float_labels, float_iters
 
 
+def _marker_svg(
+    shape: str,
+    x: float,
+    y: float,
+    r: float,
+    fill: str,
+    fill_opacity: float = 0.85,
+    stroke: str = "none",
+    stroke_width: float = 0.0,
+) -> str:
+    """Return SVG element for distinct geometric markers (circle, triangle, square, diamond)."""
+    st = f' stroke="{stroke}" stroke-width="{stroke_width:.2f}"' if stroke != "none" else ""
+    if shape == "circle":
+        return f'  <circle cx="{x:.2f}" cy="{y:.2f}" r="{r:.2f}" fill="{fill}" fill-opacity="{fill_opacity:.2f}"{st}/>'
+    if shape == "triangle":
+        h = r * 1.18
+        w = r * 1.12
+        pts = f"{x:.2f},{y-h:.2f} {x-w:.2f},{y+h*0.78:.2f} {x+w:.2f},{y+h*0.78:.2f}"
+        return f'  <polygon points="{pts}" fill="{fill}" fill-opacity="{fill_opacity:.2f}"{st}/>'
+    if shape == "square":
+        s = r * 1.65
+        return f'  <rect x="{x-s/2:.2f}" y="{y-s/2:.2f}" width="{s:.2f}" height="{s:.2f}" fill="{fill}" fill-opacity="{fill_opacity:.2f}"{st}/>'
+    # diamond
+    d = r * 1.24
+    pts = f"{x:.2f},{y-d:.2f} {x+d:.2f},{y:.2f} {x:.2f},{y+d:.2f} {x-d:.2f},{y:.2f}"
+    return f'  <polygon points="{pts}" fill="{fill}" fill-opacity="{fill_opacity:.2f}"{st}/>'
+
+
 def generate_svg(
-    svg_path: str,
+    svg_path: Path,
     test_points: list[tuple[int, int]],
     labels: list[int],
     init_c: np.ndarray,
     trained_c: np.ndarray,
 ) -> None:
-    colors = ["#2563eb", "#dc2626", "#16a34a", "#d97706"]
-    names = ["Cluster 0", "Cluster 1", "Cluster 2", "Cluster 3"]
+    """Generate clean Vietnamese vector plot without overlapping labels or slide title."""
+    # Muted high-contrast palette + 4 distinct geometric shapes (readable in color & B&W print)
+    colors = ["#1d4ed8", "#b91c1c", "#15803d", "#b45309"]
+    shapes = ["circle", "triangle", "square", "diamond"]
 
-    W, H = 680, 640
-    PAD_L, PAD_R, PAD_T, PAD_B = 60, 40, 60, 70
+    W, H = 700, 665
+    PAD_L, PAD_R, PAD_T, PAD_B = 68, 28, 22, 118
     PW = W - PAD_L - PAD_R
     PH = H - PAD_T - PAD_B
 
@@ -150,56 +179,112 @@ def generate_svg(
     lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
         '  <rect width="100%" height="100%" fill="#ffffff"/>',
-        f'  <text x="{W/2:.1f}" y="28" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" fill="#0f172a">K-Means 2D (int8, 4 Clusters) - Hardware Inference Golden Set</text>',
-        f'  <text x="{W/2:.1f}" y="46" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#475569">Nguyen Trung Duc (DT070111) | 128 Points in [-128, 127]^2</text>',
-        f'  <rect x="{PAD_L}" y="{PAD_T}" width="{PW}" height="{PH}" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>',
+        f'  <rect x="{PAD_L}" y="{PAD_T}" width="{PW}" height="{PH}" fill="#fafafa" stroke="#475569" stroke-width="1.3"/>',
     ]
 
     # Grid lines and ticks
     for val in [-128, -64, 0, 64, 127]:
         gx = sx(val)
         gy = sy(val)
-        stroke = "#94a3b8" if val == 0 else "#e2e8f0"
-        sw = "1.5" if val == 0 else "1"
-        lines.append(f'  <line x1="{gx:.1f}" y1="{PAD_T}" x2="{gx:.1f}" y2="{PAD_T+PH}" stroke="{stroke}" stroke-width="{sw}"/>')
-        lines.append(f'  <line x1="{PAD_L}" y1="{gy:.1f}" x2="{PAD_L+PW}" y2="{gy:.1f}" stroke="{stroke}" stroke-width="{sw}"/>')
-        lines.append(f'  <text x="{gx:.1f}" y="{PAD_T+PH+18}" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#334155">{val}</text>')
-        lines.append(f'  <text x="{PAD_L-8}" y="{gy+4:.1f}" text-anchor="end" font-family="Consolas, monospace" font-size="11" fill="#334155">{val}</text>')
+        stroke = "#64748b" if val == 0 else "#cbd5e1"
+        sw = "1.2" if val == 0 else "0.8"
+        dash = "" if val == 0 else ' stroke-dasharray="3,3"'
+        lines.append(f'  <line x1="{gx:.1f}" y1="{PAD_T}" x2="{gx:.1f}" y2="{PAD_T+PH}" stroke="{stroke}" stroke-width="{sw}"{dash}/>')
+        lines.append(f'  <line x1="{PAD_L}" y1="{gy:.1f}" x2="{PAD_L+PW}" y2="{gy:.1f}" stroke="{stroke}" stroke-width="{sw}"{dash}/>')
+        lines.append(f'  <text x="{gx:.1f}" y="{PAD_T+PH+18}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1e293b">{val}</text>')
+        lines.append(f'  <text x="{PAD_L-9}" y="{gy+4:.1f}" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1e293b">{val}</text>')
 
-    lines.append(f'  <text x="{PAD_L+PW/2:.1f}" y="{H-28}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">X (int8)</text>')
-    lines.append(f'  <text x="18" y="{PAD_T+PH/2:.1f}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155" transform="rotate(-90 18 {PAD_T+PH/2:.1f})">Y (int8)</text>')
+    lines.append(f'  <text x="{PAD_L+PW/2:.1f}" y="{PAD_T+PH+40}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a">Tọa độ X (int8)</text>')
+    lines.append(f'  <text x="19" y="{PAD_T+PH/2:.1f}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#0f172a" transform="rotate(-90 19 {PAD_T+PH/2:.1f})">Tọa độ Y (int8)</text>')
 
-    # Plot data points
+    # Plot 120 Gaussian points first, then 8 edge/corner/tie points with dark outline
     for idx, ((px, py), cid) in enumerate(zip(test_points, labels)):
-        cx_p, cy_p = sx(px), sy(py)
-        col = colors[cid]
         if idx >= 120:
-            # Edge / tie points slightly larger with dark ring
-            lines.append(f'  <circle cx="{cx_p:.1f}" cy="{cy_p:.1f}" r="5" fill="{col}" stroke="#0f172a" stroke-width="1.2"/>')
-        else:
-            lines.append(f'  <circle cx="{cx_p:.1f}" cy="{cy_p:.1f}" r="3.6" fill="{col}" fill-opacity="0.82"/>')
+            continue
+        lines.append(_marker_svg(shapes[cid], sx(px), sy(py), 4.0, colors[cid], fill_opacity=0.80))
 
-    # Plot INIT centroids as hollow squares and TRAINED int8 centroids as crosses
+    for idx in range(120, len(test_points)):
+        px, py = test_points[idx]
+        cid = labels[idx]
+        lines.append(
+            _marker_svg(
+                shapes[cid],
+                sx(px),
+                sy(py),
+                5.3,
+                colors[cid],
+                fill_opacity=0.98,
+                stroke="#0f172a",
+                stroke_width=1.4,
+            )
+        )
+
+    # Label equidistant tie point idx=124 in empty space below it
+    tpx, tpy = test_points[124]
+    txp, typ = sx(tpx), sy(tpy)
+    lines.append(f'  <line x1="{txp:.1f}" y1="{typ+6:.1f}" x2="{txp:.1f}" y2="{typ+22:.1f}" stroke="#0f172a" stroke-width="1.0"/>')
+    lines.append(f'  <rect x="{txp-64:.1f}" y="{typ+21:.1f}" width="128" height="19" rx="2" fill="#ffffff" fill-opacity="0.92" stroke="#64748b" stroke-width="0.7"/>')
+    lines.append(f'  <text x="{txp:.1f}" y="{typ+34:.1f}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#0f172a">Điểm hòa ({tpx}, {tpy}) → C0</text>')
+
+    # Plot INIT_CENTROIDS (hollow dashed squares) and TRAINED_CENTROIDS (white circle + X)
+    # Offset callouts placed strictly outside point clouds to prevent collisions
+    callout_pos = [
+        (-68, -108),  # C0 below C0 cloud
+        (64, -108),   # C1 below C1 cloud
+        (-64, 113),   # C2 above C2 cloud
+        (65, 16),     # C3 clear space below C3 cloud
+    ]
     for k in range(4):
         ix, iy = sx(init_c[k][0]), sy(init_c[k][1])
-        lines.append(f'  <rect x="{ix-5:.1f}" y="{iy-5:.1f}" width="10" height="10" fill="none" stroke="{colors[k]}" stroke-width="1.8" stroke-dasharray="2,1"/>')
+        lines.append(f'  <rect x="{ix-5.5:.1f}" y="{iy-5.5:.1f}" width="11" height="11" fill="#ffffff" fill-opacity="0.6" stroke="{colors[k]}" stroke-width="1.8" stroke-dasharray="2.5,1.5"/>')
 
-        tx, ty = sx(trained_c[k][0]), sy(trained_c[k][1])
-        lines.append(f'  <circle cx="{tx:.1f}" cy="{ty:.1f}" r="9" fill="#ffffff" stroke="{colors[k]}" stroke-width="2.5"/>')
-        lines.append(f'  <line x1="{tx-6:.1f}" y1="{ty-6:.1f}" x2="{tx+6:.1f}" y2="{ty+6:.1f}" stroke="{colors[k]}" stroke-width="2.5"/>')
-        lines.append(f'  <line x1="{tx-6:.1f}" y1="{ty+6:.1f}" x2="{tx+6:.1f}" y2="{ty-6:.1f}" stroke="{colors[k]}" stroke-width="2.5"/>')
-        lines.append(f'  <text x="{tx+12:.1f}" y="{ty-6:.1f}" font-family="Consolas, monospace" font-size="11" font-weight="bold" fill="#0f172a">C{k}({trained_c[k][0]},{trained_c[k][1]})</text>')
+        cx, cy = float(trained_c[k][0]), float(trained_c[k][1])
+        tx, ty = sx(cx), sy(cy)
+        lx, ly = sx(callout_pos[k][0]), sy(callout_pos[k][1])
+        lines.append(f'  <line x1="{tx:.1f}" y1="{ty:.1f}" x2="{lx:.1f}" y2="{ly:.1f}" stroke="#334155" stroke-width="1.0" stroke-dasharray="2,2"/>')
 
-    # Legend
-    ly = H - 10
+        lines.append(f'  <circle cx="{tx:.1f}" cy="{ty:.1f}" r="8.5" fill="#ffffff" stroke="#0f172a" stroke-width="2.2"/>')
+        lines.append(f'  <circle cx="{tx:.1f}" cy="{ty:.1f}" r="6.8" fill="none" stroke="{colors[k]}" stroke-width="1.6"/>')
+        lines.append(f'  <line x1="{tx-4.5:.1f}" y1="{ty-4.5:.1f}" x2="{tx+4.5:.1f}" y2="{ty+4.5:.1f}" stroke="#0f172a" stroke-width="2.0"/>')
+        lines.append(f'  <line x1="{tx-4.5:.1f}" y1="{ty+4.5:.1f}" x2="{tx+4.5:.1f}" y2="{ty-4.5:.1f}" stroke="#0f172a" stroke-width="2.0"/>')
+
+        lbl = f"C{k} ({int(cx)}, {int(cy)})"
+        bw = 94
+        bh = 20
+        lines.append(f'  <rect x="{lx-bw/2:.1f}" y="{ly-bh/2:.1f}" width="{bw}" height="{bh}" rx="2" fill="#ffffff" fill-opacity="0.95" stroke="{colors[k]}" stroke-width="1.1"/>')
+        lines.append(f'  <text x="{lx:.1f}" y="{ly+4:.1f}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold" fill="#0f172a">{lbl}</text>')
+
+    # Legend box (2 clean rows, Vietnamese)
+    leg_y = PAD_T + PH + 54
+    lines.append(f'  <rect x="{PAD_L}" y="{leg_y}" width="{PW}" height="52" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.0"/>')
+
+    row1_y = leg_y + 18
+    col_step = PW / 4.0
     for k in range(4):
-        lx = PAD_L + k * 145
-        lines.append(f'  <circle cx="{lx}" cy="{ly-4}" r="4.5" fill="{colors[k]}"/>')
-        lines.append(f'  <text x="{lx+9}" y="{ly}" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0f172a">{names[k]} ({trained_c[k][0]}, {trained_c[k][1]})</text>')
+        mx = PAD_L + 16 + k * col_step
+        lines.append(_marker_svg(shapes[k], mx, row1_y - 3, 4.5, colors[k], fill_opacity=0.9))
+        lines.append(f'  <text x="{mx+10:.1f}" y="{row1_y+1:.1f}" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0f172a">Cụm {k} ({trained_c[k][0]}, {trained_c[k][1]})</text>')
+
+    row2_y = leg_y + 40
+    # Symbol 1: INIT_CENTROIDS
+    x1 = PAD_L + 16
+    lines.append(f'  <rect x="{x1-5:.1f}" y="{row2_y-8:.1f}" width="10" height="10" fill="none" stroke="#334155" stroke-width="1.6" stroke-dasharray="2.5,1.5"/>')
+    lines.append(f'  <text x="{x1+10:.1f}" y="{row2_y+1:.1f}" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#0f172a">Tâm khởi tạo INIT_CENTROIDS</text>')
+
+    # Symbol 2: TRAINED_CENTROIDS
+    x2 = PAD_L + 225
+    lines.append(f'  <circle cx="{x2:.1f}" cy="{row2_y-3:.1f}" r="6.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>')
+    lines.append(f'  <line x1="{x2-3.5:.1f}" y1="{row2_y-6.5:.1f}" x2="{x2+3.5:.1f}" y2="{row2_y+0.5:.1f}" stroke="#0f172a" stroke-width="1.6"/>')
+    lines.append(f'  <line x1="{x2-3.5:.1f}" y1="{row2_y+0.5:.1f}" x2="{x2+3.5:.1f}" y2="{row2_y-6.5:.1f}" stroke="#0f172a" stroke-width="1.6"/>')
+    lines.append(f'  <text x="{x2+11:.1f}" y="{row2_y+1:.1f}" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#0f172a">Tâm huấn luyện</text>')
+
+    # Symbol 3: 8 edge / tie points
+    x3 = PAD_L + 370
+    lines.append(f'  <circle cx="{x3:.1f}" cy="{row2_y-3:.1f}" r="4.8" fill="#94a3b8" stroke="#0f172a" stroke-width="1.4"/>')
+    lines.append(f'  <text x="{x3+10:.1f}" y="{row2_y+1:.1f}" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" fill="#0f172a">8 điểm góc / biên hòa (viền đậm)</text>')
 
     lines.append("</svg>")
-    with open(svg_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    svg_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main() -> None:
@@ -218,46 +303,36 @@ def main() -> None:
         clusters.append(pts)
     train_pts = np.vstack(clusters)
 
-    # Train in float and quantize centroids to int8
     c_float, c_int8, float_labels, float_iters = train_float_and_int8(train_pts)
 
-    # Ensure equidistant tie point exists between C0 and C1;
-    # Find nearest exact int8 tie on C0 vs C1 (if none due to parity, pick tie between lowest pair).
     tie_pt = find_equidistant_tie_point(c_int8)
     if tie_pt is None:
-        # Check parity: if no int8 point is equidistant to C0 and C1, adjust C1[0] by +1/-1 ONLY if needed?
-        # Wait: let's check if parity can happen; report if found across other pairs if tie_pt is None.
         raise RuntimeError("No equidistant int8 tie point found between C0 and C1!")
 
-    # Compare float labels vs int8 hardware labels on the 120 training points
     hw_train_labels, _, _, _, _, _ = hw_run_batch(train_pts, c_int8)
     agree = sum(int(fl) == int(hl) for fl, hl in zip(float_labels, hw_train_labels))
     agree_pct = 100.0 * agree / len(train_pts)
 
-    # Add 8 explicit corner & tie-break edge cases -> total 128 points
     edge_points = [
-        (-128, -128),  # corner min/min
-        (127, 127),    # corner max/max
-        (-128, 127),   # corner min/max
-        (127, -128),   # corner max/min
-        tie_pt,        # exact equidistant tie C0 vs C1 (C0 must win!)
-        (0, 0),        # origin
-        (int(c_int8[2][0]), int(c_int8[2][1])),  # exact centroid 2 (dist2 = 0)
-        (int(c_int8[3][0]), int(c_int8[3][1])),  # exact centroid 3 (dist2 = 0)
+        (-128, -128),
+        (127, 127),
+        (-128, 127),
+        (127, -128),
+        tie_pt,
+        (0, 0),
+        (int(c_int8[2][0]), int(c_int8[2][1])),
+        (int(c_int8[3][0]), int(c_int8[3][1])),
     ]
 
     all_points: list[tuple[int, int]] = [(int(p[0]), int(p[1])) for p in train_pts] + edge_points
     assert len(all_points) == 128
 
-    # Bit-exact hardware golden outputs on all 128 test points
     g_labels, g_dist2, g_sum_x, g_sum_y, g_cnt, g_total = hw_run_batch(all_points, c_int8)
 
-    # Verify tie point specifically won cluster 0
     _, _, tie_d = hw_classify_point(tie_pt[0], tie_pt[1], c_int8)
     assert tie_d[0] == tie_d[1], f"Tie check failed: d={tie_d}"
     assert g_labels[124] == 0, f"Expected cluster 0 on C0==C1 tie, got {g_labels[124]}"
 
-    # Simulate on-chip iterative centroid updates from INIT_CENTROIDS on all 128 points
     curr_c = [[int(INIT_CENTROIDS[k][0]), int(INIT_CENTROIDS[k][1])] for k in range(4)]
     onchip_iters = 0
     for it in range(1, 11):
@@ -273,12 +348,13 @@ def main() -> None:
             break
         curr_c = next_c
 
-    # Export C header C:\TKHTN\KMeans_IP\src_sw\kmeans_dataset.h
-    base_dir = r"C:\TKHTN\KMeans_IP"
-    header_path = os.path.join(base_dir, "src_sw", "kmeans_dataset.h")
-    svg_path = os.path.join(base_dir, "python", "kmeans_clusters.svg")
-    os.makedirs(os.path.dirname(header_path), exist_ok=True)
-    os.makedirs(os.path.dirname(svg_path), exist_ok=True)
+    root_dir = Path(__file__).resolve().parent.parent
+    header_path = root_dir / "sw" / "kmeans_dataset.h"
+    svg_path = root_dir / "python" / "kmeans_clusters.svg"
+    png_path = root_dir / "report_latex" / "hinh" / "fig_python_clusters.png"
+    header_path.parent.mkdir(parents=True, exist_ok=True)
+    svg_path.parent.mkdir(parents=True, exist_ok=True)
+    png_path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(header_path, "w", encoding="utf-8") as f:
         f.write("/* Auto-generated by python/train_kmeans.py (seed=42) */\n")
@@ -287,7 +363,7 @@ def main() -> None:
         f.write("#define KMEANS_DATASET_H\n\n")
         f.write("#include <stdint.h>\n\n")
         f.write(f"#define NUM_TEST_POINTS {len(all_points)}\n")
-        f.write(f"#define TIE_POINT_INDEX 124\n")
+        f.write("#define TIE_POINT_INDEX 124\n")
         f.write(f"#define GOLDEN_TOTAL_PTS {g_total}U\n\n")
 
         f.write("static const int8_t INIT_CENTROIDS[4][2] = {\n")
@@ -329,6 +405,17 @@ def main() -> None:
 
     generate_svg(svg_path, all_points, g_labels, INIT_CENTROIDS, c_int8)
 
+    png_exported = False
+    try:
+        import pymupdf
+
+        doc = pymupdf.open(str(svg_path))
+        doc[0].get_pixmap(dpi=240).save(str(png_path))
+        doc.close()
+        png_exported = True
+    except ImportError:
+        pass
+
     print("=== K-Means PC Training & Hardware Golden Verification ===")
     print(f"Float convergence iterations : {float_iters}")
     print("Float centroids              :", [tuple(round(float(v), 2) for v in row) for row in c_float])
@@ -340,7 +427,9 @@ def main() -> None:
     print(f"128-pt Golden CNT            : {g_cnt} (TOTAL={g_total})")
     print(f"On-chip int8 update iters    : {onchip_iters} -> final={curr_c}")
     print(f"Exported header              : {header_path}")
-    print(f"Exported plot                : {svg_path}")
+    print(f"Exported plot (SVG)          : {svg_path}")
+    if png_exported:
+        print(f"Exported plot (PNG)          : {png_path}")
 
 
 if __name__ == "__main__":
